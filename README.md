@@ -6,7 +6,8 @@
 
 An entry for Inngest's **12 Days of [weird] Workflows** build-a-thon.
 
-- **Live demo:** _coming soon (Vercel)_
+- **Live demo:** https://alarm-of-the-union.vercel.app
+- **Code:** https://github.com/arifr007/alarm-of-the-union
 - **Stack:** Next.js (App Router) + TypeScript, the `inngest` v4 SDK served with `inngest/next`, Upstash Redis for the UI's state.
 
 ## Pitch
@@ -143,6 +144,9 @@ npm run smoke:all      # chaos, veto, snow day, snooze and silence (silence take
    dashboard and sync `https://<your-app>.vercel.app/api/inngest` by hand.
 4. Optionally set the demo-mode variables above. Redeploy.
 
+On the free Inngest plan, a function's batch size can be at most 5, which is why `write-press-log`
+batches up to 5 headlines at a time.
+
 Why Upstash Redis: the UI polls state that Inngest functions write from many short serverless
 invocations, so it needs storage outside the function. Upstash has a free tier, a REST API that
 works from Vercel functions, and Vercel's own KV now runs on it. Every key expires after six hours.
@@ -170,6 +174,8 @@ works from Vercel functions, and Vercel's own KV now runs on it. Every key expir
   gets a head start.
 - **Retry timing:** Chaos mode's weather failure uses Inngest's normal retry backoff (about 35 seconds
   in the Dev Server). The Speaker Gateway's 429 retries after exactly 3 seconds, because it says so.
+- **Upstash returns hashes as a flat list** when automatic deserialization is off, so
+  `lib/store.ts` turns `[field, value, ...]` back into an object.
 - **Beta quirk (from the course):** after a deferred score lands, the Dev Server can show the parent
   `compose-wake-message` run as Running even though it finished its work.
 
