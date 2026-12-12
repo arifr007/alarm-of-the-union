@@ -1,6 +1,7 @@
 import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./guide.css";
 
 export const metadata: Metadata = {
   title: "The Alarm of the Union",
