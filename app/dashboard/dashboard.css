@@ -8,6 +8,7 @@
 .signin input { font: inherit; padding: 10px 12px; border: 1px solid #cfc6ae; border-radius: 8px; background: white; }
 .signin input:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
 .form-error { margin: 0; color: var(--red); font-size: 0.9rem; }
+.signin .primary { background: var(--navy); color: white; min-height: 44px; }
 .back { font-size: 0.9rem; color: var(--navy); }
 
 .dash-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 8px 0 16px; }
