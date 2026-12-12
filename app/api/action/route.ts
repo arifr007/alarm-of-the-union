@@ -1,5 +1,8 @@
+import * as Sentry from "@sentry/nextjs";
+import { checkBotId } from "botid/server";
 import { NextResponse } from "next/server";
 import { memberById } from "../../../lib/cabinet";
+import { record } from "../../../lib/metrics";
 import { store } from "../../../lib/store";
 import { inngest } from "../../../inngest/client";
 import {
@@ -17,10 +20,38 @@ const ID = /^[A-Za-z0-9-]{4,40}$/;
 const STALE_AFTER_MS = 15 * 60 * 1000;
 
 export async function POST(request: Request) {
+  const start = Date.now();
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const action = String(body.action ?? "");
   const householdId = String(body.householdId ?? "");
   const orderId = String(body.orderId ?? "");
+  const verdict = await checkBotId().catch(() => null);
+  const bot = Boolean(verdict?.isBot && !verdict.isVerifiedBot);
+
+  let response: Response;
+  try {
+    response = bot
+      ? NextResponse.json({ ok: false, error: "The Secret Service stopped this request. Bots can't sign Executive Orders." }, { status: 403 })
+      : await handle(action, householdId, orderId, body);
+  } catch (error) {
+    Sentry.captureException(error, { tags: { action } });
+    response = NextResponse.json({ ok: false, error: "Something went wrong in the West Wing. Try again." }, { status: 500 });
+  }
+
+  record({
+    kind: "request",
+    name: action || "unknown",
+    status: String(response.status),
+    durationMs: Date.now() - start,
+    householdId: ID.test(householdId) ? householdId : undefined,
+    orderId: ID.test(orderId) ? orderId : undefined,
+    service: "api/action",
+    detail: { bot, verifiedBot: Boolean(verdict?.isVerifiedBot), botCheck: verdict ? (verdict.bypassed ? "bypassed" : "checked") : "unavailable" },
+  });
+  return response;
+}
+
+async function handle(action: string, householdId: string, orderId: string, body: Record<string, unknown>) {
   if (!ID.test(householdId)) return bad("Unknown household.");
 
   switch (action) {

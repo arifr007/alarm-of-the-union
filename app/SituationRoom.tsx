@@ -1,5 +1,6 @@
 "use client";
 
+import { sendGAEvent } from "@next/third-parties/google";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CABINET } from "../lib/cabinet";
 import type { HouseholdState, OrderState } from "../lib/store";
@@ -10,6 +11,28 @@ type State = HouseholdState & {
 };
 
 const OPEN = ["queued", "running", "awaiting-signature", "sleeping", "ringing"];
+const STALE_AFTER_MS = 15 * 60 * 1000;
+const STEPS = ["Press the red button", "Sign as the First Lady", "Wait for the alarm", "Press Got up on Dad"];
+
+const PRIMITIVE_LABELS: Record<string, string> = {
+  pending: "Not yet",
+  running: "Working",
+  waiting: "Waiting",
+  retrying: "Retrying",
+  done: "Done",
+  failed: "Stopped",
+  cancelled: "Cancelled",
+};
+
+const MEMBER_LABELS: Record<string, string> = {
+  asleep: "Asleep",
+  queued: "In line",
+  waking: "Knocking",
+  "speaker-queued": "Waiting for speaker",
+  awake: "Awake",
+  up: "Out of bed",
+  "sleeping-in": "Sleeping in",
+};
 
 const ORDER_LABELS: Record<string, string> = {
   queued: "Waiting for the Secret Service lane",
@@ -24,14 +47,16 @@ const ORDER_LABELS: Record<string, string> = {
   failed: "Failed",
 };
 
-function householdId(): string {
-  const key = "aotu-household";
-  let id = window.localStorage.getItem(key);
-  if (!id) {
-    id = `hh-${Math.random().toString(36).slice(2, 10)}`;
-    window.localStorage.setItem(key, id);
-  }
+const HOUSEHOLD_KEY = "aotu-household";
+
+function newHouseholdId(): string {
+  const id = `hh-${Math.random().toString(36).slice(2, 10)}`;
+  window.localStorage.setItem(HOUSEHOLD_KEY, id);
   return id;
+}
+
+function householdId(): string {
+  return window.localStorage.getItem(HOUSEHOLD_KEY) ?? newHouseholdId();
 }
 
 export default function SituationRoom() {
@@ -41,6 +66,7 @@ export default function SituationRoom() {
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
   const [taps, setTaps] = useState(0);
+  const [decided, setDecided] = useState("");
   const lastActive = useRef(Date.now());
 
   useEffect(() => setHh(householdId()), []);
@@ -71,6 +97,7 @@ export default function SituationRoom() {
   const act = async (action: string, extra: Record<string, unknown> = {}) => {
     lastActive.current = Date.now();
     setError("");
+    if (process.env.NEXT_PUBLIC_GA_ID) sendGAEvent("event", action, { chaos: Boolean(extra.chaos) });
     const res = await fetch("/api/action", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -85,6 +112,7 @@ export default function SituationRoom() {
   const current: OrderState | undefined =
     orders.find((o) => o.orderId === state?.meta.currentOrderId) ?? orders[orders.length - 1];
   const anyOpen = orders.some((o) => OPEN.includes(o.status));
+  const blocking = orders.find((o) => OPEN.includes(o.status) && now - o.updatedAt < STALE_AFTER_MS);
   if (anyOpen) lastActive.current = Date.now();
 
   const primitive = (n: number) => {
@@ -107,6 +135,17 @@ export default function SituationRoom() {
   const approvalLeft =
     current?.status === "awaiting-signature" ? Math.max(0, Math.ceil((current.updatedAt + approvalMs - now) / 1000)) : null;
   const secondsLeft = current?.alarmAt ? Math.max(0, Math.ceil((Date.parse(current.alarmAt) - now) / 1000)) : null;
+  const awaiting = current?.status === "awaiting-signature" && decided !== current.orderId;
+  const dadStatus = state?.cabinet.dad?.status;
+  const lit = PRIMITIVES.filter((p) => primitive(p.n).status === "done").length;
+  const move = nextMove(current, awaiting, approvalLeft, secondsLeft, dadStatus);
+
+  const freshHousehold = () => {
+    setState(null);
+    setError("");
+    setTaps(0);
+    setHh(newHouseholdId());
+  };
 
   return (
     <main>
@@ -124,12 +163,19 @@ export default function SituationRoom() {
         </div>
       </header>
 
-      <ol className="howto">
-        <li>1. Press the big red button.</li>
-        <li>2. Sign the order as the First Lady.</li>
-        <li>3. Wait {state?.settings.ALARM_DELAY_SECONDS === "real" ? "until 6:30 a.m." : `${state?.settings.ALARM_DELAY_SECONDS ?? 30} seconds`}, or declare a Snow Day.</li>
-        <li>4. Watch the cabinet wake up, then press "Got up" on Dad.</li>
-      </ol>
+      <section className="next" aria-live="polite">
+        <ol className="steps">
+          {STEPS.map((label, i) => (
+            <li key={label} className={i < move.step ? "past" : i === move.step ? "now" : ""}>
+              <span className="dot">{i < move.step ? "✓" : i + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        <p className="next-text">
+          <strong>Your move:</strong> {move.text}
+        </p>
+      </section>
 
       {error && <p className="error">{error}</p>}
 
@@ -137,14 +183,19 @@ export default function SituationRoom() {
         <div className="column">
           <div className="panel oval">
             <h2>The Oval Office</h2>
-            <button className="big-red" onClick={() => act("sign-executive-order", { chaos })} disabled={!hh}>
+            <button className="big-red" onClick={() => act("sign-executive-order", { chaos })} disabled={!hh || !!blocking}>
               Sign Executive Order 0630
             </button>
+            {blocking && (
+              <p className="muted small center">
+                Order {blocking.orderId} is still open. Finish it, or declare a Snow Day, to start another.
+              </p>
+            )}
             <label className="chaos">
               <input type="checkbox" checked={chaos} onChange={(e) => setChaos(e.target.checked)} />
               <span>
-                <strong>Chaos mode.</strong> The weather service fails once and the Speaker Gateway answers "429, busy"
-                once.
+                <strong>Chaos mode:</strong> two services fail once on purpose, so you can watch Inngest retry just those
+                steps.
               </span>
             </label>
 
@@ -171,37 +222,47 @@ export default function SituationRoom() {
             )}
           </div>
 
-          <div className={`panel${current?.status === "awaiting-signature" ? " attention" : ""}`}>
+          <div className={`panel${awaiting ? " attention" : ""}`}>
             <h2>The First Lady</h2>
             <p className="muted">
               You play Mom. Nothing rings without her signature. She has {state?.settings.APPROVAL_TIMEOUT ?? "2m"} to
               decide, or the order is vetoed by silence.
             </p>
-            {current?.status === "awaiting-signature" && approvalLeft !== null && (
+            {awaiting && approvalLeft !== null && (
               <p className="countdown">
                 An Executive Order awaits your pen. <strong>{approvalLeft}s</strong> left.
               </p>
             )}
+            {current?.status === "awaiting-signature" && !awaiting && <p className="muted">Sent to the Oval Office.</p>}
             <div className="row">
               <button
                 className="gold"
-                disabled={current?.status !== "awaiting-signature"}
-                onClick={() => current && act("sign", { orderId: current.orderId })}
+                disabled={!awaiting}
+                onClick={() => {
+                  if (!current) return;
+                  setDecided(current.orderId);
+                  act("sign", { orderId: current.orderId });
+                }}
               >
                 Sign
               </button>
               <button
                 className="outline"
-                disabled={current?.status !== "awaiting-signature"}
-                onClick={() => current && act("veto", { orderId: current.orderId })}
+                disabled={!awaiting}
+                onClick={() => {
+                  if (!current) return;
+                  setDecided(current.orderId);
+                  act("veto", { orderId: current.orderId });
+                }}
               >
                 Veto
               </button>
             </div>
           </div>
 
-          <div className="panel">
+          <div className={`panel${current?.status === "sleeping" ? " attention" : ""}`}>
             <h2>Emergency powers</h2>
+            <p className="muted small">Snow Day cancels a sleeping alarm. Snooze taps close together count as one.</p>
             <div className="row">
               <button className="snow" onClick={() => act("snow-day")} disabled={!hh}>
                 ❄ Declare a Snow Day
@@ -226,7 +287,9 @@ export default function SituationRoom() {
 
         <div className="column wide">
           <div className="panel">
-            <h2>The twelve primitives</h2>
+            <h2 className="with-count">
+              The twelve primitives <span className="count">{lit} of 12 done</span>
+            </h2>
             <ol className="primitives">
               {PRIMITIVES.map((p) => {
                 const s = primitive(p.n);
@@ -236,10 +299,10 @@ export default function SituationRoom() {
                       <span className="card-title">
                         Primitive {p.n}: {p.name}
                       </span>
-                      <span className={`pill ${s.status}`}>{s.status}</span>
+                      <span className={`pill ${s.status}`}>{PRIMITIVE_LABELS[s.status] ?? s.status}</span>
                     </div>
                     <p className="explain">{p.explain}</p>
-                    {s.note && <p className="note">{s.note}</p>}
+                    {s.note ? <p className="note">{s.note}</p> : <p className="try">Try it: {p.tryIt}</p>}
                   </li>
                 );
               })}
@@ -249,9 +312,9 @@ export default function SituationRoom() {
       </section>
 
       <section className="grid">
-        <div className="panel">
+        <div className={`panel${dadStatus === "awake" ? " attention" : ""}`}>
           <h2>The cabinet</h2>
-          <p className="muted small">Woken one at a time, in order of rank.</p>
+          <p className="muted small">Woken one at a time, kids first and Dad last.</p>
           <ul className="cabinet">
             {cabinet.map((m) => (
               <li key={m.id}>
@@ -263,7 +326,7 @@ export default function SituationRoom() {
                     {m.priority}
                   </span>
                 </span>
-                <span className={`pill ${memberTone(m.status)}`}>{m.status}</span>
+                <span className={`pill ${memberTone(m.status)}`}>{MEMBER_LABELS[m.status] ?? m.status}</span>
                 {m.status === "awake" && current && (
                   <button className="tiny" onClick={() => act("got-up", { memberId: m.id, orderId: current.orderId })}>
                     Got up
@@ -305,41 +368,53 @@ export default function SituationRoom() {
       </section>
 
       <footer>
-        <h2>Where each primitive lives</h2>
-        <ul>
-          <li>
-            <strong>The Oval Office:</strong> durable steps (1) and invoke (3). Chaos mode shows a single step retrying (1)
-            and a RetryAfterError (2).
-          </li>
-          <li>
-            <strong>The First Lady:</strong> wait for event (4). A veto is a NonRetriableError (2).
-          </li>
-          <li>
-            <strong>Snow Day:</strong> sleep and cancel (5). <strong>Snooze:</strong> debounce (8).
-          </li>
-          <li>
-            <strong>The cabinet:</strong> fan-out (9), one lane per household (6), priority (10), throttled speaker calls (7).
-            "Got up" feeds the agent eval (12).
-          </li>
-          <li>
-            <strong>Press briefing:</strong> batching (11).
-          </li>
-        </ul>
         <p className="muted small">
-          The A/B test results (Primitive 12) are only visible in the Inngest Cloud dashboard, under experiments and
-          scores.{" "}
+          Primitive 12 scores each A/B variant in the Inngest Cloud dashboard, under experiments.{" "}
           {state && (
             <>
               Demo settings: approval window {state.settings.APPROVAL_TIMEOUT}, alarm{" "}
-              {state.settings.ALARM_DELAY_SECONDS === "real" ? "at 6:30 a.m." : `${state.settings.ALARM_DELAY_SECONDS}s after signing`},
-              reaction window {state.settings.REACTION_TIMEOUT}.{" "}
+              {state.settings.ALARM_DELAY_SECONDS === "real" ? "at 6:30 a.m." : `${state.settings.ALARM_DELAY_SECONDS}s after signing`}.{" "}
             </>
           )}
-          Your household: {hh}. No real politicians were harmed, or involved.
+          No real politicians were harmed, or involved.
         </p>
+        <div className="row footer-row">
+          <span className="muted small">Your household: {hh}</span>
+          <button className="tiny outline-light" onClick={freshHousehold} disabled={!hh}>
+            Start a fresh household
+          </button>
+        </div>
       </footer>
     </main>
   );
+}
+
+function nextMove(
+  current: OrderState | undefined,
+  awaiting: boolean,
+  approvalLeft: number | null,
+  secondsLeft: number | null,
+  dadStatus: string | undefined,
+): { step: number; text: string } {
+  const status = current?.status;
+  if (!current) return { step: 0, text: "Press the big red button to send an Executive Order to the Oval Office." };
+  if (status === "queued" || status === "running")
+    return { step: 1, text: "The Oval Office is drafting the order. The First Lady's Sign button lights up in a few seconds." };
+  if (status === "awaiting-signature")
+    return awaiting
+      ? { step: 1, text: `Sign or Veto as the First Lady. ${approvalLeft ?? 0}s left before silence counts as a veto.` }
+      : { step: 1, text: "Your answer is on its way to the Oval Office." };
+  if (status === "sleeping")
+    return { step: 2, text: `The alarm rings in ${secondsLeft ?? 0}s. Press Snow Day to cancel it, or mash Snooze.` };
+  if (status === "ringing" || status === "done") {
+    if (dadStatus === "up") return { step: 4, text: "All done. Run it again, or turn on Chaos mode to watch the retries." };
+    if (dadStatus === "awake") return { step: 3, text: "Dad is awake. Press Got up next to his name." };
+    return { step: 3, text: "The cabinet is waking one at a time, Dad last. Wait until Dad shows Awake." };
+  }
+  return {
+    step: 0,
+    text: `Order ${current.orderId} ended: ${ORDER_LABELS[status ?? ""]?.toLowerCase() ?? status}. Press the big red button to try again.`,
+  };
 }
 
 function parseDuration(value: string): number {

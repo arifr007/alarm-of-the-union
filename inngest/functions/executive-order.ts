@@ -3,6 +3,7 @@ import { mark } from "../../lib/board";
 import { CABINET } from "../../lib/cabinet";
 import { ALARM_DELAY_SECONDS, APPROVAL_TIMEOUT, alarmTime } from "../../lib/config";
 import { checkCalendar, checkWeather } from "../../lib/fakes";
+import { measure } from "../../lib/metrics";
 import { store } from "../../lib/store";
 import { inngest } from "../client";
 import { alarmRequested, dayOffDeclared, memberWake, orderSigned, orderVetoed } from "../events";
@@ -35,12 +36,12 @@ export const executiveOrder = inngest.createFunction(
       await store.startNewRun(householdId, orderId);
       await store.setOrder(householdId, orderId, { status: "running", note: "In the Oval Office." });
       await mark(householdId, 1, "running", "Checking the family calendar.");
-      return checkCalendar();
+      return measure("calendar", { householdId, orderId }, checkCalendar);
     });
 
     await step.run("check-weather", async () => {
       try {
-        const weather = await checkWeather({ chaos, attempt });
+        const weather = await measure("weather", { householdId, orderId }, () => checkWeather({ chaos, attempt }));
         await mark(householdId, 1, "running", `Weather checked: ${weather.forecast}`);
         return weather;
       } catch (error) {

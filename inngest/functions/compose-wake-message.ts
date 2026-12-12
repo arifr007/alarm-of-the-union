@@ -1,6 +1,7 @@
 import { experiment } from "inngest";
 import { mark } from "../../lib/board";
 import { writeWakeMessage } from "../../lib/fakes";
+import { measure } from "../../lib/metrics";
 import { store } from "../../lib/store";
 import { inngest } from "../client";
 import { invokedToCompose } from "../events";
@@ -19,9 +20,13 @@ export const composeWakeMessage = inngest.createFunction(
     const { result, variant, experimentRef } = await group.experiment("wake-message-tone", {
       variants: {
         "gentle-morning-show": () =>
-          step.run("write-gentle-morning-show", () => writeWakeMessage("gentle-morning-show")),
+          step.run("write-gentle-morning-show", () =>
+            measure("speechwriter", { householdId, orderId }, () => writeWakeMessage("gentle-morning-show")),
+          ),
         "drill-sergeant": () =>
-          step.run("write-drill-sergeant", () => writeWakeMessage("drill-sergeant")),
+          step.run("write-drill-sergeant", () =>
+            measure("speechwriter", { householdId, orderId }, () => writeWakeMessage("drill-sergeant")),
+          ),
       },
       select: experiment.weighted({ "gentle-morning-show": 50, "drill-sergeant": 50 }),
     });

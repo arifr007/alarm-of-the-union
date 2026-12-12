@@ -32,6 +32,8 @@ works. Silly, kind, and no real politicians were involved.
 
 ## Try it in under two minutes
 
+The **Your move** bar at the top always says what to press next.
+
 1. Press **Sign Executive Order 0630**.
 2. Press **Sign** in the First Lady panel (you play Mom).
 3. Wait 30 seconds while the order sleeps, or press **Declare a Snow Day** to cancel it.
@@ -40,6 +42,7 @@ works. Silly, kind, and no real politicians were involved.
 Optional: tick **Chaos mode** before step 1 to watch a single step retry and a `RetryAfterError`.
 Mash **Snooze** any time to see debouncing, and press **Veto** instead of Sign to see fail-fast.
 Each visitor gets their own household (a random id in `localStorage`), so judges never collide.
+**Start a fresh household** at the bottom of the page gives you a clean one.
 
 ## The twelve primitives
 
@@ -142,7 +145,7 @@ npm run smoke:all      # chaos, veto, snow day, snooze and silence (silence take
 3. Inngest: install the **Inngest** Vercel integration (it sets `INNGEST_EVENT_KEY` and
    `INNGEST_SIGNING_KEY` and syncs the app on each deploy), or set both keys from the Inngest
    dashboard and sync `https://<your-app>.vercel.app/api/inngest` by hand.
-4. Optionally set the demo-mode variables above. Redeploy.
+4. Optionally set the demo-mode variables above, and the metrics variables below. Redeploy.
 
 On the free Inngest plan, a function's batch size can be at most 5, which is why `write-press-log`
 batches up to 5 headlines at a time.
@@ -150,6 +153,37 @@ batches up to 5 headlines at a time.
 Why Upstash Redis: the UI polls state that Inngest functions write from many short serverless
 invocations, so it needs storage outside the function. Upstash has a free tier, a REST API that
 works from Vercel functions, and Vercel's own KV now runs on it. Every key expires after six hours.
+
+## Metrics, errors, analytics and bot protection
+
+Each one switches on when its variable is set and stays off otherwise. None of them can break the
+demo: metric writes run after the response with `waitUntil` and swallow their own errors.
+
+| Service | Variable | What it does |
+|---|---|---|
+| Neon Postgres | `DATABASE_URL` (or `POSTGRES_URL`) | Writes every run, step, fake-service call and API request to `alarm_metrics`. |
+| Sentry | `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` | Reports server errors, failed runs (vetoes excluded) and browser errors. |
+| Google Analytics | `NEXT_PUBLIC_GA_ID` | Page views, plus one event per button press. |
+| Vercel BotID | none | Checks every press. Bots get a 403 from the Secret Service. |
+
+The table is created on the first write:
+
+| Column | Example |
+|---|---|
+| `kind` | `run`, `step`, `service` or `request` |
+| `name` | `executive-order`, `executive-order/check-weather`, `speaker-gateway`, `sign` |
+| `status` | `completed`, `failed`, `retrying`, `ok`, `error`, `429`, `200`, `403` |
+| `duration_ms` | how long it took (a run counts from its triggering event) |
+| `household_id`, `order_id`, `run_id`, `attempt` | which demo and which try |
+| `service` | the fake service or `api/action` |
+| `detail` | JSON extras, such as the error message or the BotID verdict |
+
+```sql
+select name, status, count(*), round(avg(duration_ms)) as avg_ms
+from alarm_metrics where kind = 'service' group by 1, 2 order by 1, 2;
+```
+
+`NEXT_PUBLIC_*` values are baked in at build time, so redeploy after setting them.
 
 ## Staying on the free plan
 

@@ -13,7 +13,12 @@
     "smoke:all": "node scripts/smoke/scenarios.mjs chaos veto snow snooze silence"
   },
   "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "@next/third-parties": "16.5.1",
+    "@sentry/nextjs": "11.27.0",
     "@upstash/redis": "1.41.1",
+    "@vercel/functions": "4.0.0",
+    "botid": "1.5.15",
     "inngest": "4.27.0",
     "next": "16.5.1",
     "react": "19.3.1",

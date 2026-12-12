@@ -1,6 +1,7 @@
 import { mark } from "../../lib/board";
 import { memberById } from "../../lib/cabinet";
 import { knockOnDoor } from "../../lib/fakes";
+import { measure } from "../../lib/metrics";
 import { store } from "../../lib/store";
 import { inngest } from "../client";
 import { memberWake, pressLog } from "../events";
@@ -26,7 +27,7 @@ export const wakeMember = inngest.createFunction(
       await store.setMember(householdId, memberId, { status: "waking", position, note: "Knock, knock." });
       await mark(householdId, 6, "running", `${name} has this household's Secret Service lane. The rest of the cabinet waits.`);
       await mark(householdId, 10, "running", `#${position} in line: ${name} (priority ${priority > 0 ? "+" : ""}${priority}).`);
-      await knockOnDoor();
+      await measure("bedroom-door", { householdId, orderId }, knockOnDoor);
       await store.setMember(householdId, memberId, { status: "speaker-queued", note: "Waiting for the Speaker Gateway." });
       await mark(householdId, 7, "waiting", `${name}'s speaker call is queued. The gateway allows 4 calls per 10 seconds.`);
     });
