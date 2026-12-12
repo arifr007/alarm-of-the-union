@@ -10,7 +10,7 @@ type State = HouseholdState & {
   settings: { APPROVAL_TIMEOUT: string; ALARM_DELAY_SECONDS: string; REACTION_TIMEOUT: string; store: string };
 };
 
-const OPEN = ["queued", "running", "awaiting-signature", "sleeping", "ringing"];
+const OPEN = ["queued", "running", "awaiting-signature", "sleeping", "ringing", "waking"];
 const STALE_AFTER_MS = 15 * 60 * 1000;
 const STEPS = ["Press the red button", "Sign as the First Lady", "Wait for the alarm", "Press Dad got up"];
 
@@ -40,7 +40,8 @@ const ORDER_LABELS: Record<string, string> = {
   "awaiting-signature": "Awaiting the First Lady's signature",
   sleeping: "Signed and sleeping until 6:30",
   ringing: "Ringing!",
-  done: "The alarm rang",
+  waking: "Waking the cabinet",
+  done: "Done",
   vetoed: "Vetoed",
   "vetoed-by-silence": "Vetoed by silence",
   cancelled: "Cancelled: snow day",
@@ -207,7 +208,11 @@ export default function SituationRoom() {
                 Sign Executive Order 0630
               </button>
               <p className="hint">
-                {blocking ? `Order ${blocking.orderId} is open. Finish it or press Snow Day first.` : "Sends a new order to the Oval Office."}
+                {!blocking
+                  ? "Sends a new order to the Oval Office."
+                  : blocking.status === "waking"
+                    ? `Order ${blocking.orderId} ends when Dad gets up.`
+                    : `Order ${blocking.orderId} is open. Finish it or press Snow Day first.`}
               </p>
               <label className="chaos">
                 <input type="checkbox" checked={chaos} onChange={(e) => setChaos(e.target.checked)} />
@@ -422,7 +427,7 @@ function nextMove(
       : { step: 1, text: "Your answer is on its way to the Oval Office." };
   if (status === "sleeping")
     return { step: 2, text: `The alarm rings in ${secondsLeft ?? 0}s. Press Snow Day to cancel it, or mash Snooze.` };
-  if (status === "ringing" || status === "done") {
+  if (status === "ringing" || status === "waking" || status === "done") {
     if (dadStatus === "up") return { step: 4, text: "All done. Run it again, or turn on Chaos mode to watch the retries." };
     if (dadStatus === "awake") return { step: 3, text: "Dad is awake. Press Dad got up." };
     return { step: 3, text: "The cabinet is waking one at a time, Dad last. Wait until Dad shows Awake." };

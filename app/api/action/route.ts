@@ -15,7 +15,7 @@ import {
   snoozePressed,
 } from "../../../inngest/events";
 
-const OPEN_STATUSES = ["queued", "running", "awaiting-signature", "sleeping", "ringing"];
+const OPEN_STATUSES = ["queued", "running", "awaiting-signature", "sleeping", "ringing", "waking"];
 const ID = /^[A-Za-z0-9-]{4,40}$/;
 const STALE_AFTER_MS = 15 * 60 * 1000;
 
@@ -96,6 +96,9 @@ async function handle(action: string, householdId: string, orderId: string, body
       const member = memberById(String(body.memberId ?? ""));
       if (!member || !ID.test(orderId)) return bad("Who got up?");
       await store.setMember(householdId, member.id, { status: "up", note: "Out of bed. Confirmed." });
+      if (member.id === "dad") {
+        await store.setOrder(householdId, orderId, { status: "done", note: "Dad is out of bed. The whole household is up." });
+      }
       await inngest.send([
         memberGotUp.create({ householdId, orderId, memberId: member.id }),
         pressLog.create({ householdId, headline: `${member.name} is out of bed.` }),

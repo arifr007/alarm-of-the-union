@@ -131,7 +131,7 @@ export const executiveOrder = inngest.createFunction(
     );
 
     await step.run("close-the-order", async () => {
-      await store.setOrder(householdId, orderId, { status: "done", note: "The alarm rang. The cabinet is being woken." });
+      await store.setOrder(householdId, orderId, { status: "waking", note: "The alarm rang. The cabinet is being woken." });
     });
 
     return { status: "rang", alarmAt, variant: speech.variant };
