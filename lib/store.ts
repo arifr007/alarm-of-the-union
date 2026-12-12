@@ -52,7 +52,11 @@ class RedisBackend implements Backend {
     return ((await this.redis.hget(key, field)) as string | null) ?? null;
   }
   async hgetall(key: string) {
-    return ((await this.redis.hgetall(key)) as Record<string, string> | null) ?? {};
+    const raw = (await this.redis.hgetall(key)) as Record<string, string> | string[] | null;
+    if (!Array.isArray(raw)) return raw ?? {};
+    const out: Record<string, string> = {};
+    for (let i = 0; i < raw.length; i += 2) out[raw[i]] = raw[i + 1];
+    return out;
   }
   async hincrby(key: string, field: string, by: number) {
     const p = this.redis.pipeline();

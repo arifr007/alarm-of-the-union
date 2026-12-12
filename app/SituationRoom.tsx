@@ -327,10 +327,15 @@ export default function SituationRoom() {
         </ul>
         <p className="muted small">
           The A/B test results (Primitive 12) are only visible in the Inngest Cloud dashboard, under experiments and
-          scores. Demo settings: approval window {state?.settings.APPROVAL_TIMEOUT}, alarm{" "}
-          {state?.settings.ALARM_DELAY_SECONDS === "real" ? "at 6:30 a.m." : `${state?.settings.ALARM_DELAY_SECONDS}s after signing`},
-          reaction window {state?.settings.REACTION_TIMEOUT}. Your household: {hh}. No real politicians were harmed, or
-          involved.
+          scores.{" "}
+          {state && (
+            <>
+              Demo settings: approval window {state.settings.APPROVAL_TIMEOUT}, alarm{" "}
+              {state.settings.ALARM_DELAY_SECONDS === "real" ? "at 6:30 a.m." : `${state.settings.ALARM_DELAY_SECONDS}s after signing`},
+              reaction window {state.settings.REACTION_TIMEOUT}.{" "}
+            </>
+          )}
+          Your household: {hh}. No real politicians were harmed, or involved.
         </p>
       </footer>
     </main>

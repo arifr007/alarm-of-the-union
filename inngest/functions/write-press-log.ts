@@ -6,7 +6,7 @@ export const writePressLog = inngest.createFunction(
   {
     id: "write-press-log",
     triggers: [pressLog],
-    batchEvents: { maxSize: 10, timeout: "5s", key: "event.data.householdId" },
+    batchEvents: { maxSize: 5, timeout: "5s", key: "event.data.householdId" },
   },
   async ({ events, step }) => {
     const householdId = events[0].data.householdId;
