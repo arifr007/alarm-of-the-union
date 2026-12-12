@@ -48,20 +48,8 @@ const ORDER_LABELS: Record<string, string> = {
   failed: "Failed",
 };
 
-const HOUSEHOLD_KEY = "aotu-household";
-
-function newHouseholdId(): string {
-  const id = `hh-${Math.random().toString(36).slice(2, 10)}`;
-  window.localStorage.setItem(HOUSEHOLD_KEY, id);
-  return id;
-}
-
-function householdId(): string {
-  return window.localStorage.getItem(HOUSEHOLD_KEY) ?? newHouseholdId();
-}
-
 export default function SituationRoom() {
-  const [hh, setHh] = useState("");
+  const [ready, setReady] = useState(false);
   const [state, setState] = useState<State | null>(null);
   const [chaos, setChaos] = useState(false);
   const [error, setError] = useState("");
@@ -72,16 +60,14 @@ export default function SituationRoom() {
   const errorTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastActive = useRef(Date.now());
 
-  useEffect(() => setHh(householdId()), []);
-
   const refresh = useCallback(async () => {
-    if (!hh) return;
-    const res = await fetch(`/api/state?householdId=${hh}`, { cache: "no-store" });
-    if (res.ok) setState(await res.json());
-  }, [hh]);
+    const res = await fetch("/api/state", { cache: "no-store" });
+    if (!res.ok) return;
+    setState(await res.json());
+    setReady(true);
+  }, []);
 
   useEffect(() => {
-    if (!hh) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       if (document.visibilityState === "visible") await refresh().catch(() => {});
@@ -90,7 +76,7 @@ export default function SituationRoom() {
     };
     tick();
     return () => clearTimeout(timer);
-  }, [hh, refresh]);
+  }, [refresh]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 500);
@@ -106,7 +92,7 @@ export default function SituationRoom() {
       signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action, householdId: hh, ...extra }),
+      body: JSON.stringify({ action, ...extra }),
     }).catch(() => null);
     const body = res ? await res.json().catch(() => ({})) : {};
     setBusy("");
@@ -164,7 +150,7 @@ export default function SituationRoom() {
     setState(null);
     setError("");
     setTaps(0);
-    setHh(newHouseholdId());
+    act("new-household");
   };
 
   return (
@@ -196,7 +182,7 @@ export default function SituationRoom() {
               <button
                 className={`big-red${move.step === 0 && !blocking ? " go" : ""}`}
                 onClick={() => act("sign-executive-order", { chaos })}
-                disabled={!hh || !!blocking || !!busy}
+                disabled={!ready || !!blocking || !!busy}
               >
                 {busy === "sign-executive-order" ? "Sending the order…" : "Sign Executive Order 0630"}
               </button>
@@ -235,12 +221,12 @@ export default function SituationRoom() {
             <div className="control">
               <span className="control-label">While the alarm sleeps</span>
               <div className="pair">
-                <button className={`snow${sleeping ? " go" : ""}`} onClick={() => act("snow-day")} disabled={!hh || busy === "snow-day"}>
+                <button className={`snow${sleeping ? " go" : ""}`} onClick={() => act("snow-day")} disabled={!ready || busy === "snow-day"}>
                   Snow Day
                 </button>
                 <button
                   className="snooze"
-                  disabled={!hh}
+                  disabled={!ready}
                   onClick={() => {
                     setTaps((t) => t + 1);
                     act("snooze");
@@ -386,8 +372,8 @@ export default function SituationRoom() {
           )}
         </p>
         <div className="row footer-row">
-          <span className="muted small">Your household: {hh}</span>
-          <button className="tiny outline-light" onClick={freshHousehold} disabled={!hh}>
+          <span className="muted small">Your household is private to this browser.</span>
+          <button className="tiny outline-light" onClick={freshHousehold} disabled={!ready || !!busy}>
             Start a fresh household
           </button>
         </div>

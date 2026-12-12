@@ -41,7 +41,7 @@ The **Your move** bar at the top always says what to press next.
 
 Optional: tick **Chaos mode** before step 1 to watch a single step retry and a `RetryAfterError`.
 Mash **Snooze** any time to see debouncing, and press **Veto** instead of Sign to see fail-fast.
-Each visitor gets their own household (a random id in `localStorage`), so judges never collide.
+Each browser gets its own private household. The server issues a random id in an httpOnly cookie, so it never shows in the page or the URL and nobody else can read or drive it.
 **Start a fresh household** at the bottom of the page gives you a clean one.
 
 ## The twelve primitives

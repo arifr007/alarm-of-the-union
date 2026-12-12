@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { checkBotId } from "botid/server";
 import { NextResponse } from "next/server";
 import { memberById } from "../../../lib/cabinet";
+import { household } from "../../../lib/household";
 import { record } from "../../../lib/metrics";
 import { store } from "../../../lib/store";
 import { inngest } from "../../../inngest/client";
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   const start = Date.now();
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const action = String(body.action ?? "");
-  const householdId = String(body.householdId ?? "");
+  const householdId = await household(action === "new-household");
   const orderId = String(body.orderId ?? "");
   const verdict = process.env.BOTID === "off" ? null : await checkBotId().catch(() => null);
   const bot = Boolean(verdict?.isBot && !verdict.isVerifiedBot);
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
     name: action || "unknown",
     status: String(response.status),
     durationMs: Date.now() - start,
-    householdId: ID.test(householdId) ? householdId : undefined,
+    householdId,
     orderId: ID.test(orderId) ? orderId : undefined,
     service: "api/action",
     detail: { bot, verifiedBot: Boolean(verdict?.isVerifiedBot), botCheck: verdict ? (verdict.bypassed ? "bypassed" : "checked") : "unavailable" },
@@ -52,9 +53,9 @@ export async function POST(request: Request) {
 }
 
 async function handle(action: string, householdId: string, orderId: string, body: Record<string, unknown>) {
-  if (!ID.test(householdId)) return bad("Unknown household.");
-
   switch (action) {
+    case "new-household":
+      return NextResponse.json({ ok: true });
     case "sign-executive-order": {
       const { orders } = await store.read(householdId);
       const open = orders.filter(
