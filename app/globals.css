@@ -97,8 +97,3 @@ footer { margin: 16px 0 32px; background: var(--navy); color: var(--cream); padd
 footer h2 { color: var(--cream); }
 footer .muted { color: #c9cfdd; }
 footer ul { padding-left: 18px; }
-
-.howto { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 0; padding: 10px 16px; background: var(--paper); border: 1px dashed var(--gold); border-radius: 10px; font-size: 0.9rem; }
-.howto li { padding-left: 2px; }
-.panel.attention { border: 2px solid var(--gold); box-shadow: 0 0 0 4px #f3e3a6; animation: glow 1.6s infinite; }
-@keyframes glow { 50% { box-shadow: 0 0 0 7px #f3e3a6; } }
