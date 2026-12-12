@@ -17,7 +17,7 @@ export type Metric = {
 type Ids = { householdId?: string; orderId?: string };
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
-const sql = url ? neon(url) : null;
+export const sql = url ? neon(url) : null;
 let table: Promise<unknown> | null = null;
 
 function ensureTable() {

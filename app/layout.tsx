@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { TAG_ID } from "../lib/track";
 import "./globals.css";
-import "./guide.css";
 
 export const metadata: Metadata = {
   title: "The Alarm of the Union",

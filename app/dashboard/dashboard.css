@@ -1,0 +1,52 @@
+.dash { max-width: 1200px; }
+.dash.narrow { max-width: 420px; padding-top: 12vh; }
+.dash h1 { color: var(--navy); font-size: 1.6rem; }
+.dash h2 { font-family: var(--sans); font-size: 0.95rem; font-weight: 600; border: none; padding: 0; margin-bottom: 12px; }
+
+.signin { display: flex; flex-direction: column; gap: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+.signin label { font-weight: 600; font-size: 0.9rem; }
+.signin input { font: inherit; padding: 10px 12px; border: 1px solid #cfc6ae; border-radius: 8px; background: white; }
+.signin input:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
+.form-error { margin: 0; color: var(--red); font-size: 0.9rem; }
+.back { font-size: 0.9rem; color: var(--navy); }
+
+.dash-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 8px 0 16px; }
+.dash-head p { margin: 0; font-size: 0.9rem; }
+.dash-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dash-actions form { margin: 0; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: white; }
+.segmented a { padding: 8px 12px; font-size: 0.85rem; color: var(--ink); text-decoration: none; }
+.segmented a + a { border-left: 1px solid var(--line); }
+.segmented a[aria-current="page"] { background: var(--navy); color: white; }
+.ghost { display: inline-block; padding: 8px 12px; font-size: 0.85rem; font-weight: 500; color: var(--navy); background: white; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { display: flex; flex-direction: column; gap: 2px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.tile-label { font-size: 0.85rem; color: var(--muted); }
+.tile-value { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.tile-sub { font-size: 0.8rem; color: var(--muted); }
+
+.box { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; min-width: 0; }
+.two { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+@media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } }
+.empty { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+.table-wrap { overflow-x: auto; }
+.dash table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.dash th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dash td { padding: 6px 8px; border-bottom: 1px solid #f0e8d4; vertical-align: top; }
+.dash .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.chart { margin: 0; }
+.plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 160px; border-bottom: 1px solid #d8cfb8; padding-top: 18px; }
+.y-max { position: absolute; top: 0; left: 0; font-size: 0.75rem; color: var(--muted); }
+.slot { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; outline: none; }
+.col { width: 100%; max-width: 24px; min-height: 1px; background: var(--navy-2); border-radius: 4px 4px 0 0; }
+.slot:hover .col, .slot:focus-visible .col { background: var(--navy); }
+.tip { display: none; position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: var(--ink); color: white; font-size: 0.75rem; padding: 6px 8px; border-radius: 6px; white-space: nowrap; z-index: 2; pointer-events: none; }
+.slot:hover .tip, .slot:focus-visible .tip { display: block; }
+.slot:first-of-type .tip { left: 0; transform: none; }
+.slot:last-of-type .tip { left: auto; right: 0; transform: none; }
+.x-axis { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+.chart details { margin-top: 10px; font-size: 0.85rem; }
+.chart summary { cursor: pointer; color: var(--navy); }

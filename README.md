@@ -165,6 +165,7 @@ demo: metric writes run after the response with `waitUntil` and swallow their ow
 | Sentry | `SENTRY_DSN` | Reports server errors, failed runs (vetoes excluded) and browser errors. |
 | Google Analytics | `NEXT_PUBLIC_GA_ID`, either a `G-` measurement ID or a `GTM-` container ID | Page views, plus one event per button press. |
 | Vercel BotID | `BOTID=off` to pause it | Checks every press. Bots get a 403 from the Secret Service. |
+| Power dashboard | `ADMIN_PASSWORD` | Turns on `/dashboard`, a signed-in view of the metrics. |
 
 The table is created on the first write:
 
@@ -184,6 +185,14 @@ from alarm_metrics where kind = 'service' group by 1, 2 order by 1, 2;
 ```
 
 `NEXT_PUBLIC_*` values are baked in at build time, so redeploy after setting them.
+
+### Power dashboard
+
+`/dashboard` shows requests, error rate, function runs, services hit, slowest steps and recent
+problems from `alarm_metrics`, for the last hour, day or week. It stays off until you set
+`ADMIN_PASSWORD` (12 characters or more) and redeploy. Signing in sets an 8-hour, httpOnly cookie
+signed with that password, and five wrong tries lock the visitor's IP out for 15 minutes.
+`DASHBOARD_TIME_ZONE` sets the chart's time zone (default `Asia/Jakarta`).
 
 ## Staying on the free plan
 

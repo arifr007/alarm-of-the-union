@@ -39,12 +39,12 @@ const ORDER_LABELS: Record<string, string> = {
   running: "In the Oval Office",
   "awaiting-signature": "Awaiting the First Lady's signature",
   sleeping: "Signed and sleeping until 6:30",
-  ringing: "Ringing!",
+  ringing: "Ringing",
   waking: "Waking the cabinet",
   done: "Done",
   vetoed: "Vetoed",
   "vetoed-by-silence": "Vetoed by silence",
-  cancelled: "Cancelled: snow day",
+  cancelled: "Snow day",
   failed: "Failed",
 };
 
@@ -68,6 +68,7 @@ export default function SituationRoom() {
   const [now, setNow] = useState(Date.now());
   const [taps, setTaps] = useState(0);
   const [decided, setDecided] = useState("");
+  const [busy, setBusy] = useState("");
   const errorTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastActive = useRef(Date.now());
 
@@ -99,17 +100,20 @@ export default function SituationRoom() {
   const act = async (action: string, extra: Record<string, unknown> = {}) => {
     lastActive.current = Date.now();
     setError("");
+    if (action !== "snooze") setBusy(action);
     track(action, { chaos: Boolean(extra.chaos) });
     const res = await fetch("/api/action", {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action, householdId: hh, ...extra }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(body.error ?? "Something went wrong in the West Wing.");
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    setBusy("");
+    if (!res?.ok) {
+      setError(body.error ?? "The West Wing didn't answer. Check your connection and try again.");
       clearTimeout(errorTimer.current);
-      errorTimer.current = setTimeout(() => setError(""), 6000);
+      errorTimer.current = setTimeout(() => setError(""), 8000);
     }
     refresh().catch(() => {});
   };
@@ -166,17 +170,8 @@ export default function SituationRoom() {
   return (
     <main>
       <header className="masthead">
-        <div className="seal" aria-hidden>
-          ★
-        </div>
-        <div>
-          <p className="kicker">The Republic of the Household presents</p>
-          <h1>The Alarm of the Union</h1>
-          <p className="subtitle">
-            One simple job: ring a wake-up alarm at 6:30 a.m. Done the way a federal government would do it, with all
-            twelve Inngest primitives.
-          </p>
-        </div>
+        <h1>The Alarm of the Union</h1>
+        <p className="subtitle">One 6:30 a.m. wake-up alarm, run like a federal government through all twelve Inngest primitives.</p>
       </header>
 
       <section className="next" aria-live="polite">
@@ -188,9 +183,7 @@ export default function SituationRoom() {
             </li>
           ))}
         </ol>
-        <p className="next-text">
-          <strong>Your move:</strong> {move.text}
-        </p>
+        <p className="next-text">{move.text}</p>
       </section>
 
       <section className="grid">
@@ -199,13 +192,13 @@ export default function SituationRoom() {
             <h2>Your controls</h2>
 
             <div className="control">
-              <span className="control-label">1. Start an order</span>
+              <span className="control-label">Start an order</span>
               <button
                 className={`big-red${move.step === 0 && !blocking ? " go" : ""}`}
                 onClick={() => act("sign-executive-order", { chaos })}
-                disabled={!hh || !!blocking}
+                disabled={!hh || !!blocking || !!busy}
               >
-                Sign Executive Order 0630
+                {busy === "sign-executive-order" ? "Sending the order…" : "Sign Executive Order 0630"}
               </button>
               <p className="hint">
                 {!blocking
@@ -223,12 +216,12 @@ export default function SituationRoom() {
             </div>
 
             <div className="control">
-              <span className="control-label">2. Decide as the First Lady</span>
+              <span className="control-label">Decide as the First Lady</span>
               <div className="pair">
-                <button className={`gold${awaiting ? " go" : ""}`} disabled={!awaiting} onClick={() => decide("sign")}>
+                <button className={`gold${awaiting ? " go" : ""}`} disabled={!awaiting || !!busy} onClick={() => decide("sign")}>
                   Sign
                 </button>
-                <button className="outline" disabled={!awaiting} onClick={() => decide("veto")}>
+                <button className="outline" disabled={!awaiting || !!busy} onClick={() => decide("veto")}>
                   Veto
                 </button>
               </div>
@@ -240,9 +233,9 @@ export default function SituationRoom() {
             </div>
 
             <div className="control">
-              <span className="control-label">3. While the alarm sleeps</span>
+              <span className="control-label">While the alarm sleeps</span>
               <div className="pair">
-                <button className={`snow${sleeping ? " go" : ""}`} onClick={() => act("snow-day")} disabled={!hh}>
+                <button className={`snow${sleeping ? " go" : ""}`} onClick={() => act("snow-day")} disabled={!hh || busy === "snow-day"}>
                   Snow Day
                 </button>
                 <button
@@ -262,10 +255,10 @@ export default function SituationRoom() {
             </div>
 
             <div className="control">
-              <span className="control-label">4. Get Dad up</span>
+              <span className="control-label">Get Dad up</span>
               <button
                 className={`dad${dadAwake ? " go" : ""}`}
-                disabled={!dadAwake}
+                disabled={!dadAwake || busy === "got-up"}
                 onClick={() => current && act("got-up", { memberId: "dad", orderId: current.orderId })}
               >
                 Dad got up
@@ -384,14 +377,13 @@ export default function SituationRoom() {
 
       <footer>
         <p className="muted small">
-          Primitive 12 scores each A/B variant in the Inngest Cloud dashboard, under experiments.{" "}
+          Primitive 12 scores each A/B variant in Inngest Cloud, under experiments.{" "}
           {state && (
             <>
               Demo settings: approval window {state.settings.APPROVAL_TIMEOUT}, alarm{" "}
               {state.settings.ALARM_DELAY_SECONDS === "real" ? "at 6:30 a.m." : `${state.settings.ALARM_DELAY_SECONDS}s after signing`}.{" "}
             </>
           )}
-          No real politicians were harmed, or involved.
         </p>
         <div className="row footer-row">
           <span className="muted small">Your household: {hh}</span>
@@ -402,9 +394,12 @@ export default function SituationRoom() {
       </footer>
 
       {error && (
-        <p className="toast" role="alert">
-          {error}
-        </p>
+        <div className="toast" role="alert">
+          <span>{error}</span>
+          <button className="toast-close" aria-label="Dismiss" onClick={() => setError("")}>
+            ×
+          </button>
+        </div>
       )}
     </main>
   );
