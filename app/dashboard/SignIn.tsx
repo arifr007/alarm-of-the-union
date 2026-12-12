@@ -7,7 +7,7 @@ export default function SignIn() {
   const [error, action, pending] = useActionState(signIn, "");
   return (
     <form action={action} className="signin">
-      <h1>Power dashboard</h1>
+      <h1>Dashboard</h1>
       <p className="muted">Sign in to see usage, runs, services and errors.</p>
       <label htmlFor="password">Password</label>
       <input id="password" name="password" type="password" autoComplete="current-password" required autoFocus />

@@ -24,7 +24,10 @@ h2 { font-size: 1.2rem; border-bottom: 2px solid var(--gold); padding-bottom: 4p
 a { color: var(--navy); }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-.masthead { background: var(--navy); color: var(--cream); padding: 20px 24px; border-radius: 12px; border-bottom: 4px solid var(--gold); }
+.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; background: var(--navy); color: var(--cream); padding: 20px 24px; border-radius: 12px; border-bottom: 4px solid var(--gold); }
+.household { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 10px; background: rgb(255 255 255 / 0.06); min-width: 190px; }
+.household-label, .household-note { font-size: 0.8rem; color: #c4c9d6; }
+.household-id { font-size: 1.05rem; color: white; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 .masthead h1 { color: var(--cream); }
 .subtitle { margin: 0; max-width: 62ch; color: #d9dce6; }
 
@@ -47,6 +50,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .outline { background: white; border: 2px solid var(--red); color: var(--red); }
 .snow, .snooze { background: white; border: 2px solid var(--navy-2); color: var(--navy-2); }
 .dad { width: 100%; min-height: 48px; background: var(--green); color: white; }
+.plain { min-height: 48px; background: white; border: 2px solid var(--line); color: var(--navy); }
+.plain.wide { width: 100%; }
+.danger { min-height: 48px; background: var(--red); color: white; }
 .tiny { padding: 4px 10px; font-size: 0.8rem; background: var(--green); color: white; flex: none; width: 76px; border-radius: 8px; }
 .go:not(:disabled) { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--gold); }
 
@@ -117,8 +123,6 @@ blockquote cite { display: block; font-size: 0.8rem; color: var(--muted); font-s
 .log time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
 
 footer { margin: 20px 0 32px; padding: 16px 4px 0; border-top: 1px solid var(--line); }
-.footer-row { align-items: center; justify-content: space-between; margin-top: 8px; }
-.outline-light { background: white; border: 1px solid var(--line); color: var(--navy); width: auto; }
 
 .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(92vw, 520px); background: var(--ink); color: white; padding: 12px 12px 12px 16px; border-radius: 12px; border-left: 4px solid var(--red); box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); z-index: 10; }
 .toast-close { background: transparent; color: white; padding: 0 6px; font-size: 1.2rem; line-height: 1; }

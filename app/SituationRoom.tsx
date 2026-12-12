@@ -7,6 +7,7 @@ import { track } from "../lib/track";
 import { PRIMITIVES } from "./primitives";
 
 type State = HouseholdState & {
+  household: string;
   settings: { APPROVAL_TIMEOUT: string; ALARM_DELAY_SECONDS: string; REACTION_TIMEOUT: string; store: string };
 };
 
@@ -57,6 +58,7 @@ export default function SituationRoom() {
   const [taps, setTaps] = useState(0);
   const [decided, setDecided] = useState("");
   const [busy, setBusy] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
   const errorTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastActive = useRef(Date.now());
 
@@ -146,18 +148,26 @@ export default function SituationRoom() {
     act(action, { orderId: current.orderId });
   };
 
-  const freshHousehold = () => {
-    setState(null);
+  const resetHousehold = async () => {
+    setConfirmReset(false);
     setError("");
     setTaps(0);
-    act("new-household");
+    setDecided("");
+    await act("new-household");
   };
 
   return (
     <main>
       <header className="masthead">
-        <h1>The Alarm of the Union</h1>
-        <p className="subtitle">One 6:30 a.m. wake-up alarm, run like a federal government through all twelve Inngest primitives.</p>
+        <div>
+          <h1>The Alarm of the Union</h1>
+          <p className="subtitle">One 6:30 a.m. wake-up alarm, run like a federal government through all twelve Inngest primitives.</p>
+        </div>
+        <div className="household" aria-live="polite">
+          <span className="household-label">Your household</span>
+          <strong className="household-id">{state ? `No. ${state.household}` : "Setting up…"}</strong>
+          <span className="household-note">Private to this browser</span>
+        </div>
       </header>
 
       <section className="next" aria-live="polite">
@@ -249,6 +259,29 @@ export default function SituationRoom() {
               >
                 Dad got up
               </button>
+            </div>
+
+            <div className="control">
+              <span className="control-label">Start over</span>
+              {confirmReset ? (
+                <div className="pair">
+                  <button className="danger" onClick={resetHousehold} disabled={!!busy}>
+                    Yes, reset
+                  </button>
+                  <button className="plain" onClick={() => setConfirmReset(false)}>
+                    Keep it
+                  </button>
+                </div>
+              ) : (
+                <button className="plain wide" onClick={() => setConfirmReset(true)} disabled={!ready || !!busy}>
+                  {busy === "new-household" ? "Resetting…" : "Reset my household"}
+                </button>
+              )}
+              <p className="hint">
+                {confirmReset
+                  ? "This clears your orders, cabinet and notes. You can't undo it."
+                  : "Clears everything and gives you a new, empty household."}
+              </p>
             </div>
           </div>
 
@@ -371,12 +404,6 @@ export default function SituationRoom() {
             </>
           )}
         </p>
-        <div className="row footer-row">
-          <span className="muted small">Your household is private to this browser.</span>
-          <button className="tiny outline-light" onClick={freshHousehold} disabled={!ready || !!busy}>
-            Start a fresh household
-          </button>
-        </div>
       </footer>
 
       {error && (

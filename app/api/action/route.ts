@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     householdId,
     orderId: ID.test(orderId) ? orderId : undefined,
     service: "api/action",
-    detail: { bot, verifiedBot: Boolean(verdict?.isVerifiedBot), botCheck: verdict ? (verdict.bypassed ? "bypassed" : "checked") : "unavailable" },
+    detail: { memberId: action === "got-up" ? String(body.memberId ?? "") : undefined, bot, verifiedBot: Boolean(verdict?.isVerifiedBot), botCheck: verdict ? (verdict.bypassed ? "bypassed" : "checked") : "unavailable" },
   });
   return response;
 }

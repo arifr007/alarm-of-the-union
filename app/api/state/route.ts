@@ -6,9 +6,10 @@ import { store, storeKind } from "../../../lib/store";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const state = await store.read(await household());
+  const id = await household();
+  const state = await store.read(id);
   return NextResponse.json(
-    { ...state, settings: { APPROVAL_TIMEOUT, ALARM_DELAY_SECONDS, REACTION_TIMEOUT, store: storeKind } },
+    { ...state, household: id.slice(-4).toUpperCase(), settings: { APPROVAL_TIMEOUT, ALARM_DELAY_SECONDS, REACTION_TIMEOUT, store: storeKind } },
     { headers: { "cache-control": "private, no-store" } },
   );
 }
