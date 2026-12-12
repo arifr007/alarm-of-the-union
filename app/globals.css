@@ -47,7 +47,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .outline { background: transparent; border: 2px solid var(--red); color: var(--red); flex: 1; }
 .snow { background: var(--blue); color: white; flex: 1; }
 .snooze { background: var(--navy); color: var(--gold); flex: 1; }
-.tiny { padding: 4px 10px; font-size: 0.8rem; background: var(--green); color: white; }
+.tiny { padding: 4px 10px; font-size: 0.8rem; background: var(--green); color: white; flex: none; width: 76px; }
 
 .chaos { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0; font-size: 0.9rem; }
 .chaos input { margin-top: 4px; }
@@ -72,11 +72,10 @@ blockquote cite { display: block; font-size: 0.8rem; color: var(--muted); font-s
 .card { border: 1px solid #e3d9c0; border-left: 6px solid #cfc6ae; border-radius: 8px; padding: 10px; background: white; transition: border-color 0.3s, box-shadow 0.3s; }
 .card.running { border-left-color: var(--blue); box-shadow: 0 0 0 2px #dfe8fb; }
 .card.waiting { border-left-color: var(--amber); box-shadow: 0 0 0 2px #fbf0d6; }
-.card.retrying { border-left-color: #d9731a; box-shadow: 0 0 0 2px #fde2c4; animation: pulse 1s infinite; }
+.card.retrying { border-left-color: #d9731a; box-shadow: 0 0 0 2px #fde2c4; }
 .card.done { border-left-color: var(--green); }
 .card.failed { border-left-color: var(--red); box-shadow: 0 0 0 2px #fbdde1; }
 .card.cancelled { border-left-color: var(--navy-2); }
-@keyframes pulse { 50% { box-shadow: 0 0 0 5px #fde2c4; } }
 .card-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .card-title { font-family: var(--serif); font-weight: 700; color: var(--navy); }
 .explain { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
@@ -90,7 +89,7 @@ blockquote cite { display: block; font-size: 0.8rem; color: var(--muted); font-s
 .batch { border: 1px solid #eee4cc; border-radius: 6px; margin-bottom: 8px; }
 .batch-head { background: var(--navy); color: var(--cream); font-size: 0.8rem; padding: 4px 8px; border-radius: 6px 6px 0 0; }
 .batch ul { margin: 6px 0; padding-left: 22px; font-size: 0.9rem; }
-.log { list-style: none; padding: 0; margin: 0; max-height: 360px; overflow: auto; font-size: 0.85rem; }
+.log { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; }
 .log li { padding: 4px 0; border-bottom: 1px solid #f0e8d4; }
 .log time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
 
