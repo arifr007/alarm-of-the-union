@@ -1,6 +1,6 @@
 "use client";
 
-import { sendGAEvent } from "@next/third-parties/google";
+import { sendGAEvent, sendGTMEvent } from "@next/third-parties/google";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CABINET } from "../lib/cabinet";
 import type { HouseholdState, OrderState } from "../lib/store";
@@ -97,7 +97,9 @@ export default function SituationRoom() {
   const act = async (action: string, extra: Record<string, unknown> = {}) => {
     lastActive.current = Date.now();
     setError("");
-    if (process.env.NEXT_PUBLIC_GA_ID) sendGAEvent("event", action, { chaos: Boolean(extra.chaos) });
+    const tagId = process.env.NEXT_PUBLIC_GA_ID;
+    if (tagId?.startsWith("GTM-")) sendGTMEvent({ event: action, chaos: Boolean(extra.chaos) });
+    if (tagId?.startsWith("G-")) sendGAEvent("event", action, { chaos: Boolean(extra.chaos) });
     const res = await fetch("/api/action", {
       method: "POST",
       headers: { "content-type": "application/json" },
