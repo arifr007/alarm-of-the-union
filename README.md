@@ -164,7 +164,7 @@ demo: metric writes run after the response with `waitUntil` and swallow their ow
 | Neon Postgres | `DATABASE_URL` (or `POSTGRES_URL`) | Writes every run, step, fake-service call and API request to `alarm_metrics`. |
 | Sentry | `SENTRY_DSN` | Reports server errors, failed runs (vetoes excluded) and browser errors. |
 | Google Analytics | `NEXT_PUBLIC_GA_ID`, either a `G-` measurement ID or a `GTM-` container ID | Page views, plus one event per button press. |
-| Vercel BotID | none | Checks every press. Bots get a 403 from the Secret Service. |
+| Vercel BotID | `BOTID=off` to pause it | Checks every press. Bots get a 403 from the Secret Service. |
 
 The table is created on the first write:
 

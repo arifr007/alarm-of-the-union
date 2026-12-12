@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const action = String(body.action ?? "");
   const householdId = String(body.householdId ?? "");
   const orderId = String(body.orderId ?? "");
-  const verdict = await checkBotId().catch(() => null);
+  const verdict = process.env.BOTID === "off" ? null : await checkBotId().catch(() => null);
   const bot = Boolean(verdict?.isBot && !verdict.isVerifiedBot);
 
   let response: Response;
