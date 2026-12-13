@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CABINET, type CabinetMember } from "../lib/cabinet";
 import type { HouseholdState, OrderState } from "../lib/store";
+import { setMuted, sounds, unlock, canPlay } from "../lib/sound";
 import { track } from "../lib/track";
 import { PRIMITIVES } from "./primitives";
 
@@ -61,6 +62,9 @@ export default function SituationRoom() {
   const [confirmReset, setConfirmReset] = useState(false);
   const errorTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastActive = useRef(Date.now());
+  const [soundOn, setSoundOn] = useState(true);
+  const [soundLive, setSoundLive] = useState(false);
+  const seen = useRef<Record<string, string> | null>(null);
 
   const refresh = useCallback(async () => {
     const res = await fetch("/api/state", { cache: "no-store" });
@@ -85,6 +89,59 @@ export default function SituationRoom() {
     return () => clearInterval(t);
   }, []);
 
+  useEffect(() => {
+    const on = localStorage.getItem("aotu_sound") !== "off";
+    setSoundOn(on);
+    setMuted(!on);
+    const wake = () => {
+      unlock();
+      setTimeout(() => setSoundLive(canPlay()), 50);
+    };
+    document.addEventListener("pointerdown", wake);
+    document.addEventListener("keydown", wake);
+    return () => {
+      document.removeEventListener("pointerdown", wake);
+      document.removeEventListener("keydown", wake);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!state) return;
+    const next: Record<string, string> = {};
+    for (const o of state.orders) next[o.orderId] = o.status;
+    for (const [id, m] of Object.entries(state.cabinet)) next[`member:${id}`] = m.status;
+    const before = seen.current;
+    seen.current = next;
+    if (!before) return;
+    for (const o of state.orders) {
+      const was = before[o.orderId];
+      if (!was || was === o.status) continue;
+      if (was === "sleeping" && ["ringing", "waking", "done"].includes(o.status)) {
+        if (o.variant === "drill-sergeant") sounds.drillAlarm();
+        else sounds.gentleAlarm();
+      }
+      if (o.status === "vetoed" || o.status === "vetoed-by-silence") sounds.veto();
+      if (o.status === "cancelled") sounds.snow();
+    }
+    for (const [id, m] of Object.entries(state.cabinet)) {
+      const was = before[`member:${id}`];
+      if (!was || was === m.status) continue;
+      if (["asleep", "queued"].includes(was) && ["waking", "speaker-queued", "awake"].includes(m.status)) sounds.knock();
+      if (m.status === "up") sounds.up();
+    }
+  }, [state]);
+
+  const toggleSound = () => {
+    const on = !soundOn;
+    setSoundOn(on);
+    setMuted(!on);
+    localStorage.setItem("aotu_sound", on ? "on" : "off");
+    setTimeout(() => {
+      setSoundLive(canPlay());
+      if (on) sounds.sign();
+    }, 50);
+  };
+
   const act = async (action: string, extra: Record<string, unknown> = {}) => {
     lastActive.current = Date.now();
     setError("");
@@ -96,6 +153,10 @@ export default function SituationRoom() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action, ...extra }),
     }).catch(() => null);
+    if (res?.ok) {
+      if (action === "sign-executive-order") sounds.start();
+      if (action === "sign") sounds.sign();
+    }
     const body = res ? await res.json().catch(() => ({})) : {};
     setBusy("");
     if (!res?.ok) {
@@ -167,6 +228,9 @@ export default function SituationRoom() {
           <span className="household-label">Your household</span>
           <strong className="household-id">{state ? `No. ${state.household}` : "Setting up…"}</strong>
           <span className="household-note">Private to this browser</span>
+          <button className="sound" aria-pressed={soundOn} onClick={toggleSound}>
+            {soundOn ? (soundLive ? "Sound on" : "Tap for sound") : "Sound off"}
+          </button>
         </div>
       </header>
 
@@ -239,6 +303,7 @@ export default function SituationRoom() {
                   disabled={!ready}
                   onClick={() => {
                     setTaps((t) => t + 1);
+                    sounds.snooze();
                     act("snooze");
                   }}
                 >

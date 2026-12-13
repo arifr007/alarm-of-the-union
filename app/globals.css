@@ -28,6 +28,8 @@ a { color: var(--navy); }
 .household { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 10px; background: rgb(255 255 255 / 0.06); min-width: 190px; }
 .household-label, .household-note { font-size: 0.8rem; color: #c4c9d6; }
 .household-id { font-size: 1.05rem; color: white; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.sound { margin-top: 6px; min-height: 44px; padding: 6px 12px; font-size: 0.85rem; background: rgb(255 255 255 / 0.12); color: white; border: 1px solid rgb(255 255 255 / 0.3); }
+.sound[aria-pressed="false"] { background: transparent; color: #c4c9d6; }
 .masthead h1 { color: var(--cream); }
 .subtitle { margin: 0; max-width: 62ch; color: #d9dce6; }
 
