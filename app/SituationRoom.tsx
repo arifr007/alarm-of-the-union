@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRealtime } from "inngest/react";
 import { CABINET, type CabinetMember } from "../lib/cabinet";
 import type { HouseholdState, OrderState } from "../lib/store";
 import { setMuted, sounds, unlock, canPlay } from "../lib/sound";
 import { track } from "../lib/track";
+import { liveToken } from "./live";
 import { PRIMITIVES } from "./primitives";
 
 type State = HouseholdState & {
@@ -72,23 +74,51 @@ export default function SituationRoom() {
   const [soundLive, setSoundLive] = useState(false);
   const seen = useRef<Record<string, string> | null>(null);
 
+  const [intro, setIntro] = useState(false);
+  const loading = useRef(false);
+  const again = useRef(false);
+
   const refresh = useCallback(async () => {
-    const res = await fetch("/api/state", { cache: "no-store" });
-    if (!res.ok) return;
-    setState(await res.json());
-    setReady(true);
+    if (loading.current) {
+      again.current = true;
+      return;
+    }
+    loading.current = true;
+    try {
+      do {
+        again.current = false;
+        const res = await fetch("/api/state", { cache: "no-store" });
+        if (res.ok) {
+          setState(await res.json());
+          setReady(true);
+        }
+      } while (again.current);
+    } finally {
+      loading.current = false;
+    }
   }, []);
+
+  const [isLive, setIsLive] = useState(false);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       if (document.visibilityState === "visible") await refresh().catch(() => {});
       const idle = Date.now() - lastActive.current > 90_000;
-      timer = setTimeout(tick, idle ? 6000 : 1500);
+      timer = setTimeout(tick, isLive ? 10_000 : idle ? 6000 : 1500);
     };
     tick();
     return () => clearTimeout(timer);
-  }, [refresh]);
+  }, [refresh, isLive]);
+
+  useEffect(() => {
+    setIntro(localStorage.getItem("aotu_intro") !== "seen");
+  }, []);
+
+  const closeIntro = () => {
+    setIntro(false);
+    localStorage.setItem("aotu_intro", "seen");
+  };
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 500);
@@ -249,6 +279,7 @@ export default function SituationRoom() {
 
   return (
     <main>
+      {state && <Live key={state.household} onTick={refresh} onLive={setIsLive} />}
       <header className="masthead">
         <div>
           <h1>The Alarm of the Union</h1>
@@ -257,12 +288,55 @@ export default function SituationRoom() {
         <div className="household" aria-live="polite">
           <span className="household-label">Your household</span>
           <strong className="household-id">{state ? `No. ${state.household}` : "Setting up…"}</strong>
-          <span className="household-note">Private to this browser</span>
-          <button className="sound" aria-pressed={soundOn} onClick={toggleSound}>
-            {soundOn ? (soundLive ? "Sound on" : "Tap for sound") : "Sound off"}
-          </button>
+          <span className="household-note">
+            <span className={`live-dot${isLive ? " on" : ""}`} aria-hidden />
+            {isLive ? "Live · private to this browser" : "Private to this browser"}
+          </span>
+          {confirmReset ? (
+            <div className="household-actions">
+              <button className="danger" onClick={resetHousehold} disabled={!!busy}>
+                Yes, reset
+              </button>
+              <button className="ghost" onClick={() => setConfirmReset(false)}>
+                Keep it
+              </button>
+            </div>
+          ) : (
+            <div className="household-actions">
+              <button className="ghost" aria-pressed={soundOn} onClick={toggleSound}>
+                {soundOn ? (soundLive ? "Sound on" : "Tap for sound") : "Sound off"}
+              </button>
+              <button className="ghost" onClick={() => setConfirmReset(true)} disabled={!ready || !!busy}>
+                {busy === "new-household" ? "Resetting…" : "Reset"}
+              </button>
+            </div>
+          )}
+          {confirmReset && <span className="household-note">Clears your orders, cabinet and notes.</span>}
         </div>
       </header>
+
+      {intro && (
+        <section className="intro" aria-label="How it works">
+          <div className="intro-head">
+            <h2>How it works</h2>
+            <button className="ghost dark" onClick={closeIntro}>
+              Got it
+            </button>
+          </div>
+          <ol>
+            <li>
+              <strong>Send the order.</strong> Press the big red button. The Oval Office drafts a wake-up order.
+            </li>
+            <li>
+              <strong>Decide as the First Lady.</strong> Sign it or Veto it. Then the alarm sleeps, and you can Snooze or call a Snow Day.
+            </li>
+            <li>
+              <strong>Wake the cabinet.</strong> Everyone is woken one at a time, Dad last. Press Dad got up to finish.
+            </li>
+          </ol>
+          <p className="muted small">Each move lights up one of the twelve Inngest primitives below, with a note on what it did.</p>
+        </section>
+      )}
 
       <section className={`stage${current?.status === "ringing" ? " ringing" : ""}`} aria-label="What to do now">
         <div className="stage-info">
@@ -323,7 +397,7 @@ export default function SituationRoom() {
           {phase === "sleep" && (
             <>
               <div className="pair">
-                <button className="snow go" onClick={() => act("snow-day")} disabled={busy === "snow-day"}>
+                <button className="snow" onClick={() => act("snow-day")} disabled={busy === "snow-day"}>
                   Snow Day
                 </button>
                 <button className="snooze" onClick={snooze}>
@@ -386,7 +460,7 @@ export default function SituationRoom() {
                   <span className={`pill ${memberTone(m.status)}`}>{MEMBER_LABELS[m.status] ?? m.status}</span>
                   <button
                     className="tiny"
-                    disabled={m.status !== "awake" || !current}
+                    disabled={m.status !== "awake" || !current || phase !== "wake"}
                     onClick={() => current && act("got-up", { memberId: m.id, orderId: current.orderId })}
                   >
                     Got up
@@ -425,8 +499,8 @@ export default function SituationRoom() {
         </div>
       </section>
 
-      <section className="grid">
-        <div className="panel feed column wide">
+      <section className="below">
+        <div className="panel feed">
           <div className="tabs" role="tablist">
             <button role="tab" aria-selected={feed === "notes"} onClick={() => pickFeed("notes")}>
               Chief of Staff's notes
@@ -477,32 +551,14 @@ export default function SituationRoom() {
             )
           )}
         </div>
-
-        <div className="panel column">
-          <h2>Start over</h2>
-          {confirmReset ? (
-            <div className="pair">
-              <button className="danger" onClick={resetHousehold} disabled={!!busy}>
-                Yes, reset
-              </button>
-              <button className="plain" onClick={() => setConfirmReset(false)}>
-                Keep it
-              </button>
-            </div>
-          ) : (
-            <button className="plain wide" onClick={() => setConfirmReset(true)} disabled={!ready || !!busy}>
-              {busy === "new-household" ? "Resetting…" : "Reset my household"}
-            </button>
-          )}
-          <p className="hint">
-            {confirmReset ? "This clears your orders, cabinet and notes. You can't undo it." : "Clears everything and gives you a new, empty household."}
-          </p>
-        </div>
       </section>
 
       <footer>
         <p className="muted small">
-          Primitive 12 scores each A/B variant in Inngest Cloud, under experiments.{" "}
+          <button className="link" onClick={() => setIntro(true)}>
+            How it works
+          </button>{" "}
+          · Primitive 12 scores each A/B variant in Inngest Cloud, under experiments.{" "}
           {state && (
             <>
               Demo settings: approval window {state.settings.APPROVAL_TIMEOUT}, alarm{" "}
@@ -522,6 +578,18 @@ export default function SituationRoom() {
       )}
     </main>
   );
+}
+
+function Live({ onTick, onLive }: { onTick: () => Promise<void>; onLive: (live: boolean) => void }) {
+  const { connectionStatus, messages } = useRealtime({ token: liveToken, historyLimit: 1, autoCloseOnTerminal: false, validate: false });
+  const last = messages.last;
+  useEffect(() => {
+    onLive(connectionStatus === "open");
+  }, [connectionStatus, onLive]);
+  useEffect(() => {
+    if (last) onTick().catch(() => {});
+  }, [last, onTick]);
+  return null;
 }
 
 function Meter({ share, label, urgent, good }: { share: number; label: string; urgent?: boolean; good?: boolean }) {
@@ -560,7 +628,7 @@ function headline(
   if (phase === "sent") return "Your answer is on its way.";
   if (phase === "sleep") return `Signed. The alarm rings in ${secondsLeft}s. Snow Day cancels it.`;
   if (phase === "wake")
-    return dadStatus === "awake" ? "Dad is finally awake. Press Dad got up." : `The alarm is ringing. Waking the cabinet, ${woke} of ${total} up so far.`;
+    return dadStatus === "awake" ? "Dad is finally awake. Press Dad got up." : `The alarm is ringing. Waking the cabinet, ${woke} of ${total} awake so far.`;
   if (phase === "done") return "Dad is up. The union is awake! Run it again, or try Chaos mode.";
   if (!current) return "Press the big red button to send an Executive Order to the Oval Office.";
   if (OPEN.includes(current.status) && now - current.updatedAt > STALE_AFTER_MS) return `Order ${current.orderId} went quiet. Start a new one.`;

@@ -28,8 +28,20 @@ a { color: var(--navy); }
 .household { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 10px; background: rgb(255 255 255 / 0.06); min-width: 190px; }
 .household-label, .household-note { font-size: 0.8rem; color: #c4c9d6; }
 .household-id { font-size: 1.05rem; color: white; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-.sound { margin-top: 6px; min-height: 44px; padding: 6px 12px; font-size: 0.85rem; background: rgb(255 255 255 / 0.12); color: white; border: 1px solid rgb(255 255 255 / 0.3); }
-.sound[aria-pressed="false"] { background: transparent; color: #c4c9d6; }
+.household-actions { display: flex; gap: 6px; margin-top: 6px; }
+.household-actions button { flex: 1; min-height: 44px; padding: 6px 12px; font-size: 0.85rem; }
+.ghost { background: rgb(255 255 255 / 0.12); color: white; border: 1px solid rgb(255 255 255 / 0.3); }
+.ghost[aria-pressed="false"] { background: transparent; color: #c4c9d6; }
+.ghost.dark { min-height: 40px; padding: 6px 14px; background: var(--navy); border-color: var(--navy); }
+.live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #8a90a0; vertical-align: 1px; }
+.live-dot.on { background: #4ade80; box-shadow: 0 0 0 0 rgb(74 222 128 / 0.6); animation: live 2s infinite; }
+@keyframes live { 70% { box-shadow: 0 0 0 6px rgb(74 222 128 / 0); } 100% { box-shadow: 0 0 0 0 rgb(74 222 128 / 0); } }
+.intro { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--line); border-radius: 12px; animation: enter 0.3s ease; }
+.intro-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid var(--gold); margin-bottom: 8px; }
+.intro-head h2 { border: 0; margin: 0; padding: 0; }
+.intro ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.intro p { margin: 8px 0 0; }
+.link { background: none; border: 0; padding: 0; color: var(--navy); text-decoration: underline; font: inherit; cursor: pointer; }
 .masthead h1 { color: var(--cream); }
 .subtitle { margin: 0; max-width: 62ch; color: #d9dce6; }
 
@@ -133,6 +145,7 @@ blockquote cite { display: block; font-size: 0.8rem; color: var(--muted); font-s
 .cabinet li.waking .pill, .cabinet li.speaker-queued .pill { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.55; } }
 .feed { gap: 12px; }
+.below { margin-top: 16px; }
 .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--gold); }
 .tabs button { background: transparent; color: var(--muted); border-radius: 8px 8px 0 0; padding: 10px 14px; min-height: 44px; }
 .tabs button[aria-selected="true"] { background: var(--navy); color: white; }

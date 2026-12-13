@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { ping } from "./live";
 
 export type Status = "pending" | "running" | "waiting" | "retrying" | "done" | "failed" | "cancelled";
 
@@ -161,6 +162,7 @@ export const store = {
   async setPrimitive(householdId: string, n: number, status: Status, note: string) {
     const value: PrimitiveState = { status, note, at: Date.now() };
     await backend.hset(k(householdId, "primitives"), String(n), JSON.stringify(value));
+    ping(householdId);
   },
 
   async setOrder(householdId: string, orderId: string, patch: Partial<OrderState>) {
@@ -176,6 +178,7 @@ export const store = {
       updatedAt: Date.now(),
     };
     await backend.hset(key, orderId, JSON.stringify(next));
+    ping(householdId);
   },
 
   async setMember(householdId: string, memberId: string, patch: Partial<MemberState>) {
@@ -183,22 +186,28 @@ export const store = {
     const current = parse<MemberState>(await backend.hget(key, memberId));
     const next: MemberState = { status: "asleep", note: "", ...current, ...patch, at: Date.now() };
     await backend.hset(key, memberId, JSON.stringify(next));
+    ping(householdId);
   },
 
   async setMeta(householdId: string, field: string, value: string) {
     await backend.hset(k(householdId, "meta"), field, value);
+    ping(householdId);
   },
 
   async bumpMeta(householdId: string, field: string, by = 1) {
-    return backend.hincrby(k(householdId, "meta"), field, by);
+    const value = await backend.hincrby(k(householdId, "meta"), field, by);
+    ping(householdId);
+    return value;
   },
 
   async log(householdId: string, text: string) {
     await backend.lpush(k(householdId, "log"), JSON.stringify({ at: Date.now(), text }), LOG_LENGTH);
+    ping(householdId);
   },
 
   async appendPress(householdId: string, entries: PressEntry[]) {
     await backend.rpush(k(householdId, "press"), entries.map((e) => JSON.stringify(e)), PRESS_LENGTH);
+    ping(householdId);
   },
 
   async startNewRun(householdId: string, orderId: string) {
