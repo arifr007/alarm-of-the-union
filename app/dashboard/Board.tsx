@@ -505,7 +505,7 @@ function Problems({ d, fmt }: { d: Report; fmt: Fmt }) {
               </button>
             ))}
           </div>
-          <input type="search" placeholder="Search name, order or message" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search problems" />
+          <input type="search" placeholder="Search problems" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search problems" />
         </div>
         {list.length === 0 ? (
           <p className="empty">{d.failures.length ? "Nothing matches this filter." : "Nothing failed in this range."}</p>
