@@ -132,7 +132,7 @@ export default function SituationRoom() {
   }, [state]);
 
   const toggleSound = () => {
-    const on = !soundOn;
+    const on = soundOn && !soundLive ? true : !soundOn;
     setSoundOn(on);
     setMuted(!on);
     localStorage.setItem("aotu_sound", on ? "on" : "off");
