@@ -23,4 +23,4 @@ The Dev Server runs the experiment and the scorer but does not show experiments 
 
 ## When a run skips one
 
-Primitive 8 only lights up when someone presses Snooze while the alarm sleeps. If nobody does, the finished run marks it as skipped and explains how to try it, so the run still ends at 12 of 12.
+Primitive 8 only lights up when someone presses Snooze while the alarm sleeps. If nobody does, the finished run marks it as skipped and explains how to try it, so the run reads "11 of 12 done, 1 skipped" with a full progress bar.

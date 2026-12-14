@@ -117,6 +117,7 @@ blockquote cite { display: block; font-size: 0.8rem; color: var(--muted); font-s
 .pill.done { background: #dcefe3; color: var(--green); }
 .pill.failed { background: #fbdde1; color: var(--red); }
 .pill.cancelled { background: #dbe7f6; color: var(--navy-2); }
+.pill.skipped { background: #eeeae0; color: var(--muted); font-style: italic; }
 
 .with-count { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .count { font-family: var(--sans); font-size: 0.85rem; color: var(--green); font-weight: 600; }
@@ -127,6 +128,7 @@ blockquote cite { display: block; font-size: 0.8rem; color: var(--muted); font-s
 .card.waiting { border-left-color: var(--amber); }
 .card.retrying { border-left-color: #d9731a; }
 .card.done { border-left-color: var(--green); }
+.card.skipped { border-left-style: dashed; }
 .card.failed { border-left-color: var(--red); }
 .card.cancelled { border-left-color: var(--navy-2); }
 .card-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }

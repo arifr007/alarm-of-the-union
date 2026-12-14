@@ -10,6 +10,7 @@ export const PRIMITIVE_LABELS: Record<string, string> = {
   done: "Done",
   failed: "Stopped",
   cancelled: "Cancelled",
+  skipped: "Skipped",
 };
 
 export const MEMBER_LABELS: Record<string, string> = {

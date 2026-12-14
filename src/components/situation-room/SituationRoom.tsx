@@ -204,7 +204,7 @@ export default function SituationRoom() {
         : { status: "pending", note: "" };
     }
     const saved = state?.primitives[String(n)];
-    if (!saved && n === 8 && phase === "done") return { status: "pending", note: "Skipped this run. Mash Snooze while the alarm sleeps to light it up." };
+    if (!saved && n === 8 && phase === "done") return { status: "skipped", note: "Skipped this run. Mash Snooze while the alarm sleeps to light it up." };
     return saved ?? { status: "pending", note: "" };
   };
 

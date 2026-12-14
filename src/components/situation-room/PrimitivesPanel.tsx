@@ -5,13 +5,16 @@ export type PrimitiveView = { status: string; note: string };
 
 export default function PrimitivesPanel({ primitive }: { primitive: (n: number) => PrimitiveView }) {
   const lit = PRIMITIVES.filter((p) => primitive(p.n).status === "done").length;
+  const skipped = PRIMITIVES.filter((p) => primitive(p.n).status === "skipped").length;
   return (
     <div className="panel">
       <h2 className="with-count">
-        The twelve primitives <span className="count">{lit} of 12 done</span>
+        The twelve primitives <span className="count">
+          {lit} of 12 done{skipped ? `, ${skipped} skipped` : ""}
+        </span>
       </h2>
       <div className="bar thin">
-        <span style={{ width: `${(lit / 12) * 100}%` }} />
+        <span style={{ width: `${((lit + skipped) / 12) * 100}%` }} />
       </div>
       <ol className="primitives">
         {PRIMITIVES.map((p) => {
