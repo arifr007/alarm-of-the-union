@@ -411,4 +411,3 @@ function storyOf(d: Report) {
 }
 
 const DAY = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
