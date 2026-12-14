@@ -104,21 +104,21 @@ export default function Board({ timeZone, botOff }: { timeZone: string; botOff: 
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
             Auto-refresh
           </label>
-          <button className="ghost" onClick={() => load(range)} disabled={loading}>
+          <button className="dash-btn" onClick={() => load(range)} disabled={loading}>
             {loading ? "Updating…" : "Refresh"}
           </button>
-          <a href="/" className="ghost">
+          <a href="/" className="dash-btn">
             Open the app
           </a>
           <form action={signOut}>
-            <button type="submit" className="ghost">
+            <button type="submit" className="dash-btn">
               Sign out
             </button>
           </form>
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Dashboard sections" onKeyDown={tabKeys}>
+      <div className="dash-tabs" role="tablist" aria-label="Dashboard sections" onKeyDown={tabKeys}>
         {TABS.map((t) => (
           <button
             key={t.id}
