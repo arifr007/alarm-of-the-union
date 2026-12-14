@@ -3,14 +3,26 @@
   "version": "1.0.0",
   "private": true,
   "description": "One wake-up alarm, rung through all twelve Inngest primitives.",
+  "license": "MIT",
+  "homepage": "https://alarm-of-the-union.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arifr007/alarm-of-the-union.git"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "dev": "INNGEST_DEV=1 next dev -p 3000",
     "inngest:dev": "npx --yes inngest-cli@latest dev -u http://localhost:3000/api/inngest",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke/happy.mjs",
-    "smoke:all": "node scripts/smoke/scenarios.mjs chaos veto snow snooze silence"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "docs:dev": "npm --prefix docs run dev",
+    "docs:build": "npm --prefix docs run build",
+    "check": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
@@ -28,10 +40,12 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "@opentelemetry/api": "1.9.1",
-    "rimraf": "6.1.4"
+    "rimraf": "6.1.4",
+    "zod": "$zod"
   }
 }
