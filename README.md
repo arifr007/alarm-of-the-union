@@ -43,6 +43,7 @@ goes to a batched press briefing, and an A/B test asks the only question that ma
 - **A guided stage card** that always says what to press next, plus sound effects you can mute.
 - **Safe by default:** same-origin checks, rate limits, a one-order lock, strict headers and server-side validation.
 - **Optional observability:** Neon metrics, Sentry, Google Analytics and a password-protected power dashboard.
+- **Background automation:** a scheduled function plays simulated households like a visitor, labeled as automation on the dashboard.
 
 ## Try it in under two minutes
 
@@ -124,6 +125,7 @@ npm run docs:dev
 - [Project structure](docs/guide/architecture.md)
 - [Deploy to Vercel](docs/guide/deployment.md)
 - [Metrics and dashboard](docs/guide/dashboard.md)
+- [Automation](docs/guide/automation.md)
 - [Security](docs/guide/security.md)
 - [Testing and CI](docs/guide/testing.md)
 - [HTTP API](docs/reference/api.md), [Events](docs/reference/events.md), [Configuration](docs/reference/configuration.md)

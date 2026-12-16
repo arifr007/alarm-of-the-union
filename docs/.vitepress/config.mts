@@ -25,6 +25,7 @@ export default defineConfig({
           { text: "Project structure", link: "/guide/architecture" },
           { text: "Deploy to Vercel", link: "/guide/deployment" },
           { text: "Metrics and dashboard", link: "/guide/dashboard" },
+          { text: "Automation", link: "/guide/automation" },
           { text: "Security", link: "/guide/security" },
           { text: "Testing and CI", link: "/guide/testing" },
           { text: "Lessons learned", link: "/guide/lessons" },

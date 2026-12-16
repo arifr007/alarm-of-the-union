@@ -3,6 +3,14 @@ import { sql } from "@/lib/metrics";
 export const RANGES = { "1h": 1, "24h": 24, "7d": 168 } as const;
 export type Range = keyof typeof RANGES;
 
+const AUTOMATION = "(coalesce(household_id, '') like 'sim-%' or name like 'simulate-household%')";
+export const SOURCES = {
+  all: "alarm_metrics",
+  people: `(select * from alarm_metrics where not ${AUTOMATION})`,
+  automation: `(select * from alarm_metrics where ${AUTOMATION})`,
+} as const;
+export type Source = keyof typeof SOURCES;
+
 type Row = Record<string, string | number | null>;
 
 export type Totals = {
@@ -39,6 +47,7 @@ export type Point = {
 
 export type Report = {
   range: Range;
+  source: Source;
   generatedAt: string;
   totals: Totals;
   previous: Totals;
@@ -78,8 +87,9 @@ function totals(r: Row | undefined): Totals {
   };
 }
 
-export async function report(range: Range): Promise<Report | null> {
+export async function report(range: Range, source: Source = "all"): Promise<Report | null> {
   if (!sql) return null;
+  const t = sql.unsafe(SOURCES[source]);
   const hours = RANGES[range];
   const now = Date.now();
   const since = new Date(now - hours * 3_600_000).toISOString();
@@ -105,7 +115,7 @@ export async function report(range: Range): Promise<Report | null> {
             count(*) filter (where kind = 'service' and (status = 'error' or left(status, 1) in ('4', '5'))) as service_errors,
             percentile_cont(0.5) within group (order by duration_ms) filter (where kind = 'request') as p50,
             percentile_cont(0.95) within group (order by duration_ms) filter (where kind = 'request') as p95
-          from alarm_metrics where at > ${before} group by 1`,
+          from ${t} alarm_metrics where at > ${before} group by 1`,
         sql`
           with b as (
             select generate_series(date_trunc(${unit}, ${since}::timestamptz), date_trunc(${unit}, now()), ${step}::interval) as at
@@ -123,7 +133,7 @@ export async function report(range: Range): Promise<Report | null> {
             count(m.id) filter (where m.kind = 'run' and m.status in ('completed', 'failed')) as runs,
             count(m.id) filter (where m.kind = 'run' and m.status = 'failed') as run_failures,
             count(m.id) filter (where m.kind = 'step' and m.status = 'retrying') as retries
-          from b left join alarm_metrics m on m.at >= b.at and m.at < b.at + ${step}::interval and m.at > ${since}
+          from b left join ${t} m on m.at >= b.at and m.at < b.at + ${step}::interval and m.at > ${since}
           group by b.at order by b.at`,
         sql`
           select
@@ -136,14 +146,14 @@ export async function report(range: Range): Promise<Report | null> {
             count(distinct order_id) filter (where kind = 'step' and name = 'executive-order/accept-the-veto') as vetoed,
             count(distinct order_id) filter (where kind = 'step' and name = 'executive-order/record-veto-by-silence' and status = 'ok') as silent,
             count(*) filter (where kind = 'request' and name = 'snow-day' and status = '200') as snow_days
-          from alarm_metrics where at > ${since}`,
+          from ${t} alarm_metrics where at > ${since}`,
         sql`
           with filed as (
-            select order_id, min(at) as at from alarm_metrics
+            select order_id, min(at) as at from ${t} alarm_metrics
             where kind = 'step' and name = 'executive-order/file-executive-order' and status = 'ok' and at > ${since} group by order_id
           ),
           decided as (
-            select order_id, min(at) as at from alarm_metrics
+            select order_id, min(at) as at from ${t} alarm_metrics
             where kind = 'request' and name in ('sign', 'veto') and status = '200' and at > ${since} group by order_id
           ),
           d as (select extract(epoch from decided.at - filed.at) as s from filed join decided using (order_id) where decided.at >= filed.at)
@@ -157,11 +167,11 @@ export async function report(range: Range): Promise<Report | null> {
           from d`,
         sql`
           with rang as (
-            select order_id, min(at) as at from alarm_metrics
+            select order_id, min(at) as at from ${t} alarm_metrics
             where kind = 'step' and name = 'executive-order/good-morning' and status = 'ok' and at > ${since} group by order_id
           ),
           up as (
-            select order_id, min(at) as at from alarm_metrics
+            select order_id, min(at) as at from ${t} alarm_metrics
             where kind = 'request' and name = 'got-up' and status = '200' and detail->>'memberId' = 'dad' and at > ${since} group by order_id
           )
           select count(*) as samples, percentile_cont(0.5) within group (order by extract(epoch from up.at - rang.at)) as median
@@ -170,27 +180,27 @@ export async function report(range: Range): Promise<Report | null> {
           with v as (
             select distinct on (order_id) order_id,
               case when name like '%drill-sergeant' then 'Drill Sergeant' else 'Gentle Morning Show' end as variant
-            from alarm_metrics
+            from ${t} alarm_metrics
             where kind = 'step' and name in ('compose-wake-message/write-drill-sergeant', 'compose-wake-message/write-gentle-morning-show')
               and status = 'ok' and order_id is not null and at > ${since}
             order by order_id, at
           )
           select v.variant, count(*) as orders,
-            count(*) filter (where exists (select 1 from alarm_metrics m where m.order_id = v.order_id and m.kind = 'step' and m.name = 'executive-order/good-morning' and m.status = 'ok')) as rang,
-            count(*) filter (where exists (select 1 from alarm_metrics m where m.order_id = v.order_id and m.kind = 'request' and m.name = 'got-up' and m.status = '200' and m.detail->>'memberId' = 'dad')) as dad_up
+            count(*) filter (where exists (select 1 from ${t} m where m.order_id = v.order_id and m.kind = 'step' and m.name = 'executive-order/good-morning' and m.status = 'ok')) as rang,
+            count(*) filter (where exists (select 1 from ${t} m where m.order_id = v.order_id and m.kind = 'request' and m.name = 'got-up' and m.status = '200' and m.detail->>'memberId' = 'dad')) as dad_up
           from v group by v.variant order by v.variant`,
         sql`
           select extract(isodow from at at time zone ${TZ})::int as day, extract(hour from at at time zone ${TZ})::int as hour, count(*) as count
-          from alarm_metrics where kind = 'request' and at > ${week} group by 1, 2`,
+          from ${t} alarm_metrics where kind = 'request' and at > ${week} group by 1, 2`,
         sql`
           select coalesce(detail->>'botCheck', 'not recorded') as check, count(*) as count
-          from alarm_metrics where kind = 'request' and at > ${since} group by 1 order by 2 desc`,
+          from ${t} alarm_metrics where kind = 'request' and at > ${since} group by 1 order by 2 desc`,
         sql`
           select name, count(*) as calls,
             count(*) filter (where left(status, 1) in ('4', '5')) as errors,
             round(percentile_cont(0.5) within group (order by duration_ms)) as p50,
             round(percentile_cont(0.95) within group (order by duration_ms)) as p95
-          from alarm_metrics where kind = 'request' and at > ${since} group by name order by calls desc`,
+          from ${t} alarm_metrics where kind = 'request' and at > ${since} group by name order by calls desc`,
         sql`
           select name,
             count(*) filter (where status = 'completed') as completed,
@@ -198,24 +208,24 @@ export async function report(range: Range): Promise<Report | null> {
             count(*) filter (where status = 'retrying') as retries,
             round(percentile_cont(0.5) within group (order by duration_ms) filter (where status = 'completed')) as p50,
             round(percentile_cont(0.95) within group (order by duration_ms) filter (where status = 'completed')) as p95
-          from alarm_metrics where kind = 'run' and at > ${since} group by name order by count(*) filter (where status in ('completed', 'failed')) desc`,
+          from ${t} alarm_metrics where kind = 'run' and at > ${since} group by name order by count(*) filter (where status in ('completed', 'failed')) desc`,
         sql`
           select name, count(*) filter (where status = 'ok') as ok,
             count(*) filter (where status = 'retrying') as retries,
             count(*) filter (where status = 'failed') as failed,
             round(percentile_cont(0.5) within group (order by duration_ms)) as p50,
             round(percentile_cont(0.95) within group (order by duration_ms)) as p95
-          from alarm_metrics where kind = 'step' and at > ${since} group by name order by p95 desc nulls last`,
+          from ${t} alarm_metrics where kind = 'step' and at > ${since} group by name order by p95 desc nulls last`,
         sql`
           select service as name, count(*) as calls,
             count(*) filter (where status = 'error' or left(status, 1) in ('4', '5')) as errors,
             round(percentile_cont(0.5) within group (order by duration_ms)) as p50,
             round(percentile_cont(0.95) within group (order by duration_ms)) as p95,
             max(duration_ms) as max
-          from alarm_metrics where kind = 'service' and at > ${since} group by service order by calls desc`,
+          from ${t} alarm_metrics where kind = 'service' and at > ${since} group by service order by calls desc`,
         sql`
           select at, kind, name, status, order_id, duration_ms, detail->>'message' as message
-          from alarm_metrics
+          from ${t} alarm_metrics
           where at > ${since} and (status in ('failed', 'error', 'retrying') or (kind = 'request' and left(status, 1) in ('4', '5')) or (kind = 'service' and left(status, 1) in ('4', '5')))
           order by at desc limit 100`,
       ]);
@@ -223,6 +233,7 @@ export async function report(range: Range): Promise<Report | null> {
     const d = decisions[0] ?? {};
     return {
       range,
+      source,
       generatedAt: new Date(now).toISOString(),
       totals: totals(periods.find((r) => r.current === true)),
       previous: totals(periods.find((r) => r.current === false)),

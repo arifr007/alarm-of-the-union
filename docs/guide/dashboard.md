@@ -17,6 +17,8 @@ Every service switches on when its variable is set and stays off otherwise. Metr
 - Signing in sets an 8 hour httpOnly cookie signed with that password.
 - Five wrong tries lock the visitor's IP out for 15 minutes.
 - `DASHBOARD_TIME_ZONE` sets the chart's time zone (default `Asia/Jakarta`).
+- The Everyone, People and Automation switch picks whose traffic every tab shows. See [Automation](./automation).
+- The automation line shows today's simulated households and pauses or resumes them.
 
 ## The metrics table
 

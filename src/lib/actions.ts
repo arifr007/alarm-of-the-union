@@ -1,0 +1,93 @@
+import { randomBytes } from "node:crypto";
+import { CABINET, memberById } from "@/lib/cabinet";
+import { WAKE_STATUSES, isOpen, isStale } from "@/lib/orders";
+import { guard, store } from "@/lib/store";
+import { inngest } from "@/inngest/client";
+import {
+  alarmRequested,
+  dayOffDeclared,
+  memberGotUp,
+  orderSigned,
+  orderVetoed,
+  pressLog,
+  snoozePressed,
+} from "@/inngest/events";
+
+export const ID = /^[A-Za-z0-9-]{4,40}$/;
+
+export type Outcome = { status: number; body: { ok: boolean; error?: string; orderId?: string } };
+
+const ok = (extra: { orderId?: string } = {}): Outcome => ({ status: 200, body: { ok: true, ...extra } });
+const bad = (error: string, status = 400): Outcome => ({ status, body: { ok: false, error } });
+
+export async function act(action: string, householdId: string, orderId: string, body: Record<string, unknown>): Promise<Outcome> {
+  switch (action) {
+    case "new-household":
+      return ok();
+    case "sign-executive-order": {
+      if (!(await guard.claim(`order:${householdId}`, 5))) return bad("Your order is already on its way.", 409);
+      const { orders } = await store.read(householdId);
+      const open = orders.filter((o) => isOpen(o) && !isStale(o));
+      if (open.length > 0) {
+        return bad(`Executive Order ${open[0].orderId} is still in progress. Sign it, veto it, or declare a Snow Day first.`, 409);
+      }
+      const newOrderId = `EO-${randomBytes(3).toString("hex").toUpperCase()}`;
+      await store.setOrder(householdId, newOrderId, {
+        status: "queued",
+        note: "Sent to the Oval Office.",
+        requestedAt: Date.now(),
+      });
+      await store.log(householdId, `Executive Order ${newOrderId} requested${body.chaos ? " (Chaos mode on)" : ""}.`);
+      await inngest.send(
+        alarmRequested.create({ householdId, orderId: newOrderId, chaos: Boolean(body.chaos) }, { id: `${householdId}:${newOrderId}:requested` }),
+      );
+      return ok({ orderId: newOrderId });
+    }
+    case "sign":
+    case "veto": {
+      if (!ID.test(orderId)) return bad("Which order?");
+      const { orders } = await store.read(householdId);
+      const order = orders.find((o) => o.orderId === orderId);
+      if (order?.status !== "awaiting-signature") return bad("That order isn't waiting for a signature anymore.", 409);
+      const event = action === "sign" ? orderSigned : orderVetoed;
+      await store.log(householdId, `The First Lady pressed ${action === "sign" ? "Sign" : "Veto"} on ${orderId}.`);
+      await inngest.send(event.create({ householdId, orderId }, { id: `${householdId}:${orderId}:decision` }));
+      return ok();
+    }
+    case "snow-day": {
+      await store.log(householdId, "A Snow Day was declared!");
+      await inngest.send(dayOffDeclared.create({ householdId }));
+      return ok();
+    }
+    case "snooze": {
+      await store.bumpMeta(householdId, "pendingTaps");
+      await store.bumpMeta(householdId, "snoozeTaps");
+      await inngest.send(snoozePressed.create({ householdId }));
+      return ok();
+    }
+    case "got-up": {
+      const member = memberById(String(body.memberId ?? ""));
+      if (!member || !ID.test(orderId)) return bad("Who got up?");
+      const { orders, cabinet, meta } = await store.read(householdId);
+      const order = orders.find((o) => o.orderId === orderId);
+      if (meta.currentOrderId !== orderId || !order || !WAKE_STATUSES.includes(order.status)) return bad("That order isn't waking anyone right now.", 409);
+      if (cabinet[member.id]?.status !== "awake") return bad(`${member.name} isn't awake yet.`, 409);
+      await store.setMember(householdId, member.id, { status: "up", note: "Out of bed. Confirmed." });
+      if (member.id === "dad") {
+        for (const other of CABINET) {
+          if (other.id !== "dad" && cabinet[other.id]?.status === "awake") {
+            await store.setMember(householdId, other.id, { status: "up", note: "Out of bed with the rest of the house." });
+          }
+        }
+        await store.setOrder(householdId, orderId, { status: "done", note: "Dad is out of bed. The whole household is up." });
+      }
+      await inngest.send([
+        memberGotUp.create({ householdId, orderId, memberId: member.id }, { id: `${householdId}:${orderId}:${member.id}:up` }),
+        pressLog.create({ householdId, headline: `${member.name} is out of bed.` }),
+      ]);
+      return ok();
+    }
+    default:
+      return bad("Unknown action.");
+  }
+}

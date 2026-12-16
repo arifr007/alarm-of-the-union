@@ -1,16 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { Range, Report } from "@/lib/dashboard";
+import type { Range, Report, Source } from "@/lib/dashboard";
 import { signOut } from "@/app/dashboard/actions";
 import { REFRESH_MS, RANGES, TABS, type Tab } from "./constants";
 import { ago, makeFormat } from "./format";
 import { Orders, Overview, Problems, Services, Traffic, Workflows } from "./tabs";
 
+type Automation = { enabled: boolean; lockedOff: boolean; today: number; cap: number };
+
+const SOURCE_LABELS: [Source, string][] = [
+  ["all", "Everyone"],
+  ["people", "People"],
+  ["automation", "Automation"],
+];
+
 export default function Board({ timeZone, botOff }: { timeZone: string; botOff: boolean }) {
   const [range, setRange] = useState<Range>("24h");
+  const [source, setSource] = useState<Source>("all");
   const [tab, setTab] = useState<Tab>("overview");
   const [data, setData] = useState<Report | null>(null);
+  const [automation, setAutomation] = useState<Automation | null>(null);
+  const [switching, setSwitching] = useState(false);
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -19,20 +30,23 @@ export default function Board({ timeZone, botOff }: { timeZone: string; botOff: 
   const seq = useRef(0);
 
   useEffect(() => {
-    const q = new URLSearchParams(location.search).get("range");
+    const params = new URLSearchParams(location.search);
+    const q = params.get("range");
+    const s = params.get("source");
     const h = location.hash.slice(1);
     if (q && (RANGES as string[]).includes(q)) setRange(q as Range);
+    if (SOURCE_LABELS.some(([id]) => id === s)) setSource(s as Source);
     if (TABS.some((t) => t.id === h)) setTab(h as Tab);
   }, []);
 
   useEffect(() => {
-    history.replaceState(null, "", `/dashboard?range=${range}#${tab}`);
-  }, [range, tab]);
+    history.replaceState(null, "", `/dashboard?range=${range}&source=${source}#${tab}`);
+  }, [range, source, tab]);
 
-  const load = useCallback(async (r: Range) => {
+  const load = useCallback(async (r: Range, s: Source) => {
     const id = ++seq.current;
     setLoading(true);
-    const res = await fetch(`/dashboard/data?range=${r}`, { cache: "no-store", signal: AbortSignal.timeout(20000) }).catch(() => null);
+    const res = await fetch(`/dashboard/data?range=${r}&source=${s}`, { cache: "no-store", signal: AbortSignal.timeout(20000) }).catch(() => null);
     const body = res ? await res.json().catch(() => null) : null;
     if (id !== seq.current) return;
     setLoading(false);
@@ -40,17 +54,32 @@ export default function Board({ timeZone, botOff }: { timeZone: string; botOff: 
     if (!res?.ok || !body) return setError(body?.error ?? "The dashboard couldn't reach the server. It will try again.");
     setError("");
     setData(body);
+    setAutomation(body.automation ?? null);
   }, []);
 
   useEffect(() => {
-    load(range);
-  }, [range, load]);
+    load(range, source);
+  }, [range, source, load]);
 
   useEffect(() => {
     if (!auto) return;
-    const t = setInterval(() => document.visibilityState === "visible" && load(range), REFRESH_MS);
+    const t = setInterval(() => document.visibilityState === "visible" && load(range, source), REFRESH_MS);
     return () => clearInterval(t);
-  }, [auto, range, load]);
+  }, [auto, range, source, load]);
+
+  const switchAutomation = async (enabled: boolean) => {
+    setSwitching(true);
+    const res = await fetch("/dashboard/data", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ automation: enabled }),
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => null) : null;
+    setSwitching(false);
+    if (res?.status === 401) return setExpired(true);
+    if (!res?.ok || !body) return setError(body?.error ?? "The switch didn't save. Try again.");
+    setAutomation(body);
+  };
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 5000);
@@ -104,7 +133,7 @@ export default function Board({ timeZone, botOff }: { timeZone: string; botOff: 
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
             Auto-refresh
           </label>
-          <button className="dash-btn" onClick={() => load(range)} disabled={loading}>
+          <button className="dash-btn" onClick={() => load(range, source)} disabled={loading}>
             {loading ? "Updating…" : "Refresh"}
           </button>
           <a href="/" className="dash-btn">
@@ -117,6 +146,31 @@ export default function Board({ timeZone, botOff }: { timeZone: string; botOff: 
           </form>
         </div>
       </header>
+
+      <div className="dash-actions" style={{ marginBottom: 12 }}>
+        <div className="segmented" role="group" aria-label="Whose traffic">
+          {SOURCE_LABELS.map(([id, label]) => (
+            <button key={id} aria-pressed={id === source} onClick={() => setSource(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {automation && (
+          <p className="muted dash-actions" style={{ margin: 0 }}>
+            Automation{" "}
+            {automation.lockedOff
+              ? "is off in the project settings."
+              : automation.enabled
+                ? `is on: ${Math.min(automation.today, automation.cap)} of ${automation.cap} simulated households today.`
+                : "is paused."}
+            {!automation.lockedOff && (
+              <button className="dash-btn" onClick={() => switchAutomation(!automation.enabled)} disabled={switching}>
+                {switching ? "Saving…" : automation.enabled ? "Pause automation" : "Resume automation"}
+              </button>
+            )}
+          </p>
+        )}
+      </div>
 
       <div className="dash-tabs" role="tablist" aria-label="Dashboard sections" onKeyDown={tabKeys}>
         {TABS.map((t) => (
