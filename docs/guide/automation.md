@@ -4,7 +4,7 @@ A scheduled Inngest function, `simulate-household`, plays the app the way a visi
 
 ## What one simulated visit does
 
-1. Every hour at minute 7 (UTC) the function wakes up and waits a random 0 to 45 minutes.
+1. Every two hours at minute 7 (UTC) the function wakes up and waits a random 0 to 45 minutes.
 2. It opens a new household with an id that starts with `sim-`. Real visitors get `hh-` ids from their cookie, so the two can never mix.
 3. It signs an Executive Order, sometimes in Chaos mode.
 4. The First Lady reads it for a few seconds, then signs (about 82%), vetoes (10%) or ignores it until it times out (8%).
@@ -28,9 +28,9 @@ The dashboard's Everyone, People and Automation switch filters every tab on thos
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `SIMULATOR` | on | `off` stops every simulated visit |
-| `SIMULATOR_DAILY_CAP` | `24` | Most simulated households per UTC day |
+| `SIMULATOR_DAILY_CAP` | `12` | Most simulated households per UTC day |
 | Dashboard button | on | Pauses or resumes automation without a redeploy |
 
-Only one simulated visit runs at a time (`singleton: skip`). Each visit uses roughly the same Inngest executions as a person's run, so check the cap against your plan's monthly limit.
+Only one simulated visit runs at a time (`singleton: skip`). A full visit measured about 96 Inngest executions (25 runs and 71 steps), so 12 a day comes to roughly 30,000 a month. The free plan's 50,000 cap is enforced, and going over it would also stop real visitors, so raise the cap with care.
 
 To try one now, invoke `simulate-household` from the Inngest dashboard. A manual run skips the random wait but still respects the switches and the cap.

@@ -39,7 +39,7 @@ export const simulateHousehold = inngest.createFunction(
   {
     id: "simulate-household",
     retries: 1,
-    triggers: [{ cron: "7 * * * *" }],
+    triggers: [{ cron: "7 */2 * * *" }],
     singleton: { mode: "skip" },
   },
   async ({ event, step }) => {

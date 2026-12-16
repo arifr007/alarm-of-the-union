@@ -1,7 +1,7 @@
 import { redis } from "@/lib/redis";
 
 export const AUTOMATION_PREFIX = "sim-";
-export const DAILY_CAP = Math.max(0, Number(process.env.SIMULATOR_DAILY_CAP ?? 24) || 0);
+export const DAILY_CAP = Math.max(0, Number(process.env.SIMULATOR_DAILY_CAP ?? 12) || 0);
 
 const PAUSED = "aotu:automation:paused";
 const memory = new Map<string, number>();
