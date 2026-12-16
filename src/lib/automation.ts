@@ -7,7 +7,7 @@ const PAUSED = "aotu:automation:paused";
 const memory = new Map<string, number>();
 
 const today = () => `aotu:automation:${new Date().toISOString().slice(0, 10)}`;
-const envOff = () => process.env.SIMULATOR === "off";
+export const automationOff = () => process.env.SIMULATOR === "off";
 
 export const isAutomation = (householdId?: string | null) => Boolean(householdId?.startsWith(AUTOMATION_PREFIX));
 
@@ -21,7 +21,7 @@ async function used() {
 
 export async function automationStatus() {
   const [isPaused, count] = await Promise.all([paused(), used()]);
-  return { enabled: !envOff() && !isPaused, lockedOff: envOff(), today: count, cap: DAILY_CAP };
+  return { enabled: !automationOff() && !isPaused, lockedOff: automationOff(), today: count, cap: DAILY_CAP };
 }
 
 export async function setAutomation(enabled: boolean) {
@@ -31,7 +31,7 @@ export async function setAutomation(enabled: boolean) {
 }
 
 export async function claimVisit() {
-  if (envOff() || (await paused())) return false;
+  if (automationOff() || (await paused())) return false;
   const key = today();
   let count: number;
   if (redis) {

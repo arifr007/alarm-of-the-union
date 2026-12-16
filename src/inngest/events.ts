@@ -27,6 +27,8 @@ export const pressLog = eventType("press.log", {
   schema: staticSchema<Household & { headline: string }>(),
 });
 
+export const automationVisit = eventType("automation.visit", { schema: staticSchema<{ after: string }>() });
+
 export const functionCancelled = eventType("inngest/function.cancelled", {
   schema: staticSchema<{ function_id: string; run_id: string; event: { data: Order } }>(),
 });
