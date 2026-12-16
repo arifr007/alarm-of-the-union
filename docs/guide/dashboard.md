@@ -18,7 +18,7 @@ Every service switches on when its variable is set and stays off otherwise. Metr
 - Five wrong tries lock the visitor's IP out for 15 minutes.
 - `DASHBOARD_TIME_ZONE` sets the chart's time zone (default `Asia/Jakarta`).
 - The Everyone, People and Automation switch picks whose traffic every tab shows. See [Automation](./automation).
-- The automation line shows today's simulated households and pauses or resumes them.
+- The automation line shows whether automation is on and pauses or resumes it.
 
 ## The metrics table
 

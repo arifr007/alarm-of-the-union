@@ -7,7 +7,7 @@ import { REFRESH_MS, RANGES, TABS, type Tab } from "./constants";
 import { ago, makeFormat } from "./format";
 import { Orders, Overview, Problems, Services, Traffic, Workflows } from "./tabs";
 
-type Automation = { enabled: boolean; lockedOff: boolean; today: number; cap: number };
+type Automation = { enabled: boolean; lockedOff: boolean };
 
 const SOURCE_LABELS: [Source, string][] = [
   ["all", "Everyone"],
@@ -161,7 +161,7 @@ export default function Board({ timeZone, botOff }: { timeZone: string; botOff: 
             {automation.lockedOff
               ? "is off in the project settings."
               : automation.enabled
-                ? `is on: ${Math.min(automation.today, automation.cap)} of ${automation.cap} simulated households today.`
+                ? "is on."
                 : "is paused."}
             {!automation.lockedOff && (
               <button className="dash-btn" onClick={() => switchAutomation(!automation.enabled)} disabled={switching}>

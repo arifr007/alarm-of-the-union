@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { act } from "@/lib/actions";
-import { AUTOMATION_PREFIX, automationOff, claimVisit } from "@/lib/automation";
+import { AUTOMATION_PREFIX, automationOff, shouldVisit } from "@/lib/automation";
 import { CABINET } from "@/lib/cabinet";
 import { record } from "@/lib/metrics";
 import { store } from "@/lib/store";
@@ -56,7 +56,7 @@ export const simulateHousehold = inngest.createFunction(
 
     async function visit() {
       const plan = await step.run("plan-the-visit", async () => {
-        if (!(await claimVisit())) return null;
+        if (!(await shouldVisit())) return null;
         return {
           householdId: `${AUTOMATION_PREFIX}${randomBytes(16).toString("hex")}`,
           chaos: chance(0.15),

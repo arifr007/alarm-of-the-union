@@ -28,9 +28,8 @@ The dashboard's Everyone, People and Automation switch filters every tab on thos
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `SIMULATOR` | on | `off` stops every simulated visit |
-| `SIMULATOR_DAILY_CAP` | `12` | Most simulated households per UTC day |
 | Dashboard button | on | Pauses or resumes automation without a redeploy |
 
-Only one simulated visit runs at a time (`singleton: skip`). The rest happens inside the same run, so the chain holds that slot until it hands over. A cron every three hours restarts the chain if it ever stops, and is skipped while the chain is alive. A full visit measured about 96 Inngest executions (25 runs and 71 steps), so 12 a day comes to roughly 30,000 a month. With rests of 60 to 120 minutes, about 15 visits fit in a day, so the cap usually leaves the last few hours of each UTC day quiet. The free plan's 50,000 cap is enforced, and going over it would also stop real visitors, so raise the cap with care.
+Only one simulated visit runs at a time (`singleton: skip`). The rest happens inside the same run, so the chain holds that slot until it hands over. A cron every three hours restarts the chain if it ever stops, and is skipped while the chain is alive. A full visit measured about 96 Inngest executions (25 runs and 71 steps). With rests of 60 to 120 minutes, about 15 visits run a day, roughly 45,000 executions a month. The free plan's 50,000 cap is enforced and going over it would also stop real visitors, so watch usage and pause automation if real traffic grows.
 
-To try one now, invoke `simulate-household` from the Inngest dashboard. A manual run is skipped while the chain is alive, and still respects the switches and the cap.
+To try one now, invoke `simulate-household` from the Inngest dashboard. A manual run is skipped while the chain is alive, and still respects the switches.
